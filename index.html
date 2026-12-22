@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,41 +29,16 @@ footer{text-align:center;color:#72809a;padding:25px;font-size:12px}
 </head>
 <body>
 <div class="container">
-<header>
-<h1>⚡ JAMRUF</h1>
-<p>24/7 LIVE CRYPTO TRADING SIGNAL PLATFORM</p>
-</header>
-
+<header><h1>⚡ JAMRUF</h1><p>24/7 LIVE CRYPTO TRADING SIGNAL PLATFORM</p></header>
 <div class="card">
 <h3>Market Settings</h3>
-<select id="pair">
-<option value="BTCUSDT">BTC / USDT</option>
-<option value="ETHUSDT">ETH / USDT</option>
-<option value="BNBUSDT">BNB / USDT</option>
-<option value="SOLUSDT">SOL / USDT</option>
-<option value="XRPUSDT">XRP / USDT</option>
-<option value="DOGEUSDT">DOGE / USDT</option>
-</select>
-<select id="tf">
-<option value="1m">1 Minute</option>
-<option value="5m" selected>5 Minutes</option>
-<option value="15m">15 Minutes</option>
-</select>
+<select id="pair"><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="BNBUSDT">BNB / USDT</option><option value="SOLUSDT">SOL / USDT</option><option value="XRPUSDT">XRP / USDT</option><option value="DOGEUSDT">DOGE / USDT</option><option value="ADAUSDT">ADA / USDT</option><option value="AVAXUSDT">AVAX / USDT</option><option value="LINKUSDT">LINK / USDT</option><option value="TRXUSDT">TRX / USDT</option><option value="PAXGUSDT">PAXG (Gold token) / USDT</option></select>
+<select id="tf"><option value="1m">1 Minute</option><option value="5m" selected>5 Minutes</option><option value="15m">15 Minutes</option></select>
 <button onclick="update()">SCAN MARKET</button>
 </div>
-
-<div class="card">
-<small class="muted">LIVE MARKET PRICE</small>
-<h1 id="price">Loading...</h1>
-<p id="change" class="muted">Binance Market</p>
-</div>
-
-<div class="card signal">
-<p class="muted">JAMRUF AI SIGNAL ENGINE</p>
-<h2 id="signal" class="wait">WAIT</h2>
-<p id="reason">Analyzing market...</p>
-</div>
-
+<div class="card"><small class="muted">LIVE MARKET PRICE</small><h1 id="price">Loading...</h1><p id="change" class="muted">Binance Market</p></div>
+<div class="card"><h3>Live Chart</h3><div id="chart" style="height:320px"></div></div>
+<div class="card signal"><p class="muted">JAMRUF SIGNAL ENGINE</p><h2 id="signal" class="wait">WAIT</h2><p id="reason">Analyzing market...</p></div>
 <div class="stats">
 <div class="stat"><small>ENTRY PRICE</small><h3 id="entry">--</h3></div>
 <div class="stat"><small>STOP LOSS</small><h3 id="sl">--</h3></div>
@@ -77,7 +51,6 @@ footer{text-align:center;color:#72809a;padding:25px;font-size:12px}
 <div class="stat"><small>MACD</small><h3 id="macd">--</h3></div>
 <div class="stat"><small>LAST UPDATE</small><h3 id="time">--</h3></div>
 </div>
-
 <div class="card">
 <h3>🌐 JAMRUF Overall Performance</h3>
 <p class="muted">Combined results from all unique signals for every subscriber.</p>
@@ -90,136 +63,146 @@ footer{text-align:center;color:#72809a;padding:25px;font-size:12px}
 </div>
 <p id="globalStatsStatus" class="muted">Shared performance database is not connected yet. Statistics will appear here after setup.</p>
 </div>
-
-<div class="card">
-<h3>Signal Information</h3>
-<p id="details" class="muted">Waiting for market data...</p>
+<div class="card"><h3>Signal Information</h3><p id="details" class="muted">Waiting for market data...</p></div>
+<footer>JAMRUF — THANIYAMAIYIN NANBAN<br>Crypto market analysis platform<br>Signals are analytical indicators, not guaranteed predictions.</footer>
 </div>
-
-<footer>
-JAMRUF — THANIYAMAIYIN NANBAN<br>
-Crypto market analysis platform<br>
-Signals are analytical indicators, not guaranteed predictions.
-</footer>
-</div>
-
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+const TFS = ['1m','5m','15m'];
+let livePrice=null, priceSocket=null, reconnectTimer=null, scanId=0;
+const fmt = v => v.toLocaleString('en-US',{maximumFractionDigits: v<1?6:v<100?4:2});
 
-function ema(values, period){
- let k=2/(period+1), result=values[0];
- for(let i=1;i<values.length;i++)
- result=values[i]*k+result*(1-k);
- return result;
+function emaSeries(v,p){
+ const k=2/(p+1); const out=[v[0]];
+ for(let i=1;i<v.length;i++) out.push(v[i]*k+out[i-1]*(1-k));
+ return out;
 }
+const last = a => a[a.length-1];
 
-function rsi(values, period=14){
- let gains=0,losses=0;
- for(let i=values.length-period;i<values.length;i++){
- let d=values[i]-values[i-1];
- if(d>0) gains+=d;
- else losses-=d;
+function rsi(v,p=14){
+ let g=0,l=0;
+ for(let i=1;i<v.length;i++){
+  const d=v[i]-v[i-1], up=Math.max(d,0), down=Math.max(-d,0);
+  if(i<=p){ g+=up/p; l+=down/p; }
+  else { g=(g*(p-1)+up)/p; l=(l*(p-1)+down)/p; }
  }
- if(losses===0) return 100;
- let rs=(gains/period)/(losses/period);
- return 100-(100/(1+rs));
+ if(l===0) return g===0?50:100;
+ return 100-100/(1+g/l);
 }
 
-function atr(data, period=14){
- let tr=[];
- for(let i=1;i<data.length;i++){
- let h=data[i].h,l=data[i].l,prev=data[i-1].c;
- tr.push(Math.max(h-l,Math.abs(h-prev),Math.abs(l-prev)));
+function atr(d,p=14){
+ let a=0;
+ for(let i=1;i<d.length;i++){
+  const tr=Math.max(d[i].h-d[i].l,Math.abs(d[i].h-d[i-1].c),Math.abs(d[i].l-d[i-1].c));
+  a = i<=p ? a+tr/p : (a*(p-1)+tr)/p;
  }
- return tr.slice(-period).reduce((a,b)=>a+b,0)/period;
+ return a;
 }
 
-let livePrice = null;
-let priceSocket = null;
+function analyse(d){
+ const c=d.map(x=>x.c);
+ const e7=last(emaSeries(c,7)), e25=last(emaSeries(c,25)), e99=last(emaSeries(c,99));
+ const fast=emaSeries(c,12), slow=emaSeries(c,26);
+ const line=fast.map((x,i)=>x-slow[i]);
+ const macd=last(line), sig=last(emaSeries(line,9)), r=rsi(c);
+ let dir=0;
+ if(e7>e25 && e25>e99 && r>50 && macd>sig) dir=1;
+ if(e7<e25 && e25<e99 && r<50 && macd<sig) dir=-1;
+ const avgVol=d.slice(-21,-1).reduce((a,x)=>a+x.v,0)/20;
+ const volRatio=avgVol ? last(d).v/avgVol : 0;
+ return {dir,e7,e25,e99,macd,rsi:r,atr:atr(d),volRatio,close:last(c)};
+}
+
+async function candles(pair,tf){
+ const r=await fetch('https://api.binance.com/api/v3/klines?symbol='+pair+'&interval='+tf+'&limit=500');
+ if(!r.ok) throw Error('Candle data unavailable');
+ const k=await r.json();
+ return k.map(x=>({t:x[0]/1000,o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}));
+}
 
 function connectPriceStream(){
- const pair=$('pair').value;
- if(priceSocket) priceSocket.close();
- priceSocket = new WebSocket('wss://stream.binance.com:9443/ws/'+pair.toLowerCase()+'@ticker');
- priceSocket.onmessage = event => {
-  const t=JSON.parse(event.data);
+ clearTimeout(reconnectTimer);
+ if(priceSocket){ priceSocket.onclose=null; priceSocket.onmessage=null; priceSocket.close(); }
+ livePrice=null;
+ $('price').textContent='Loading...';
+ $('change').textContent='Binance Market';
+ priceSocket=new WebSocket('wss://stream.binance.com:9443/ws/'+$('pair').value.toLowerCase()+'@ticker');
+ priceSocket.onmessage=e=>{
+  const t=JSON.parse(e.data);
   livePrice=+t.c;
-  $('price').textContent=livePrice.toLocaleString('en-US',{maximumFractionDigits:8});
+  $('price').textContent=fmt(livePrice);
+  tickChart(livePrice);
   $('change').textContent='24h Change: '+(+t.P).toFixed(2)+'% | LIVE';
  };
- priceSocket.onclose = () => setTimeout(connectPriceStream,5000);
- priceSocket.onerror = () => priceSocket.close();
+ priceSocket.onclose=()=>{
+  livePrice=null;
+  $('change').textContent='Reconnecting...';
+  reconnectTimer=setTimeout(connectPriceStream,5000);
+ };
 }
 
-$('pair').addEventListener('change',()=>{connectPriceStream();update();});
-$('tf').addEventListener('change',update);
+function clearValues(){
+ ['entry','sl','tp','rsi','ema7','ema25','ema99','atr','macd','time'].forEach(i=>$(i).textContent='--');
+ $('details').textContent='Waiting for market data...';
+}
+
+function show(text,cls,reason){
+ $('signal').textContent=text; $('signal').className=cls; $('reason').textContent=reason;
+}
 
 async function update(){
- const pair=$('pair').value;
- const tf=$('tf').value;
- $('signal').textContent='SCANNING...';
- $('signal').className='wait';
-
+ const id=++scanId, pair=$('pair').value, tf=$('tf').value;
  try{
- const base='https://api.binance.com/api/v3/';
- const klines=await fetch(base+'klines?symbol='+pair+'&interval='+tf+'&limit=200').then(r=>{
- if(!r.ok) throw Error('Candle data unavailable');
- return r.json();
- });
-
- const data=klines.slice(0,-1).map(k=>({
- h:+k[2],l:+k[3],c:+k[4]
- }));
- const closes=data.map(x=>x.c);
- const price=livePrice || closes[closes.length-1];
- const e7=ema(closes,7);
- const e25=ema(closes,25);
- const e99=ema(closes,99);
- const rv=rsi(closes);
- const av=atr(data);
-
- const macd=ema(closes,12)-ema(closes,26);
- const macdSignal=ema(
- closes.map((_,i)=>ema(closes.slice(0,i+1),12)-
- ema(closes.slice(0,i+1),26)),9);
-
- const buy=e7>e25 && e25>e99 && rv>50 && macd>macdSignal;
- const sell=e7<e25 && e25<e99 && rv<50 && macd<macdSignal;
-
- let direction='WAIT';
- if(buy) direction='BUY';
- if(sell) direction='SELL';
-
- if(!livePrice) $('price').textContent=price.toLocaleString('en-US',{maximumFractionDigits:8});
-
- $('signal').textContent=direction;
- $('signal').className=direction.toLowerCase();
- $('reason').textContent=buy?'Bullish trend confirmation':
- sell?'Bearish trend confirmation':'No clear confirmation';
-
- $('entry').textContent=price;
- $('sl').textContent=direction==='BUY'?(price-av*1.5).toFixed(8):
- direction==='SELL'?(price+av*1.5).toFixed(8):'--';
- $('tp').textContent=direction==='BUY'?(price+av*3).toFixed(8):
- direction==='SELL'?(price-av*3).toFixed(8):'--';
-
- $('rsi').textContent=rv.toFixed(2);
- $('ema7').textContent=e7.toFixed(4);
- $('ema25').textContent=e25.toFixed(4);
- $('ema99').textContent=e99.toFixed(4);
- $('atr').textContent=av.toFixed(6);
- $('macd').textContent=macd.toFixed(6);
- $('time').textContent=new Date().toLocaleTimeString();
-
- $('details').textContent=
- pair+' | '+tf+' | EMA trend: '+(e7>e25?'Bullish':'Bearish')+
- ' | RSI: '+rv.toFixed(2)+' | Risk/Reward: 1:2';
-
- }catch(error){
- $('signal').textContent='ERROR';
- $('signal').className='sell';
- $('reason').textContent=error.message;
+  const all=await Promise.all(TFS.map(t=>candles(pair,t)));
+  if(id!==scanId) return; // an older scan: ignore
+  drawChart(all[TFS.indexOf(tf)]);
+  const res=all.map(d=>analyse(d.slice(0,-1))), a=res[TFS.indexOf(tf)];
+  const agree=res.every(x=>x.dir===res[0].dir) ? res[0].dir : 0;
+  const volOk=a.volRatio>1;
+  const dir=volOk ? agree : 0;
+  const price=livePrice || a.close;
+  if(!livePrice) $('price').textContent=fmt(price);
+  $('entry').textContent=fmt(price);
+  $('sl').textContent=dir?fmt(price-dir*a.atr*1.5):'--';
+  $('tp').textContent=dir?fmt(price+dir*a.atr*1.8):'--';
+  $('rsi').textContent=a.rsi.toFixed(2);
+  $('ema7').textContent=fmt(a.e7);
+  $('ema25').textContent=fmt(a.e25);
+  $('ema99').textContent=fmt(a.e99);
+  $('atr').textContent=a.atr.toPrecision(5);
+  $('macd').textContent=a.macd.toPrecision(5);
+  $('time').textContent=new Date().toLocaleTimeString();
+  $('details').textContent=pair+' | '+TFS.map((t,i)=>t+': '+['Bearish','Neutral','Bullish'][res[i].dir+1]).join(' | ')+
+   ' | Volume: '+a.volRatio.toFixed(2)+'x average | Reward/Risk: 1.2';
+ }catch(err){
+  if(id!==scanId) return;
+  clearValues();
+  show('ERROR','sell',err.message);
  }
+}
+
+function restart(){ lastBar=null; if(series) series.setData([]); clearValues(); show('SCANNING...','wait','Analyzing market...'); update(); }
+$('pair').addEventListener('change',()=>{connectPriceStream();restart();});
+$('tf').addEventListener('change',restart);
+
+
+let chart=null, series=null, lastBar=null;
+const local = t => t - new Date().getTimezoneOffset()*60;
+
+function drawChart(d){
+ if(!window.LightweightCharts){ $('chart').textContent='Chart could not load'; return; }
+ if(!chart){
+  chart=LightweightCharts.createChart($('chart'),{autoSize:true,layout:{background:{color:'#111b2d'},textColor:'#91a3bf'},timeScale:{timeVisible:true}});
+  series=chart.addCandlestickSeries();
+ }
+ const bars=d.map(x=>({time:local(x.t),open:x.o,high:x.h,low:x.l,close:x.c}));
+ series.setData(bars); lastBar=bars[bars.length-1];
+}
+function tickChart(p){
+ if(!series||!lastBar) return;
+ lastBar={...lastBar,close:p,high:Math.max(lastBar.high,p),low:Math.min(lastBar.low,p)};
+ series.update(lastBar);
 }
 
 connectPriceStream();
@@ -227,5 +210,4 @@ update();
 setInterval(update,30000);
 </script>
 </body>
-  </html>
-  
+</html>
