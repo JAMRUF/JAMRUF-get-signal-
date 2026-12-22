@@ -1,213 +1,39 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JAMRUF Crypto Signals</title>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07111f"><title>JAMRUF CRYPTO GET SIGNAL</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#080d18;color:#eaf0ff;font-family:Arial,sans-serif;padding:16px}
-header{text-align:center;padding:20px 0}
-header h1{color:#00e5a0;margin:0;font-size:27px}
-header p{color:#8c9ab5}
-.container{max-width:850px;margin:auto}
-.card{background:#111b2d;border:1px solid #25344d;border-radius:14px;padding:17px;margin:13px 0}
-select,button{background:#1b2940;color:white;border:1px solid #354966;padding:12px;border-radius:8px;margin:5px}
-button{background:#00b889;color:#061b17;font-weight:bold}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.stat{background:#17243a;padding:15px;border-radius:10px}
-.stat small{color:#91a3bf}
-.stat h3{margin:8px 0 0;overflow-wrap:anywhere}
-.signal{text-align:center;padding:23px}
-.signal h2{font-size:35px;margin:8px}
-.buy{color:#00e5a0}
-.sell{color:#ff5368}
-.wait{color:#ffc857}
-.muted{color:#91a3bf}
-footer{text-align:center;color:#72809a;padding:25px;font-size:12px}
-</style>
-</head>
-<body>
-<div class="container">
-<header><h1>⚡ JAMRUF</h1><p>24/7 LIVE CRYPTO TRADING SIGNAL PLATFORM</p></header>
-<div class="card">
-<h3>Market Settings</h3>
-<select id="pair"><option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option><option value="BNBUSDT">BNB / USDT</option><option value="SOLUSDT">SOL / USDT</option><option value="XRPUSDT">XRP / USDT</option><option value="DOGEUSDT">DOGE / USDT</option><option value="ADAUSDT">ADA / USDT</option><option value="AVAXUSDT">AVAX / USDT</option><option value="LINKUSDT">LINK / USDT</option><option value="TRXUSDT">TRX / USDT</option><option value="PAXGUSDT">PAXG (Gold token) / USDT</option></select>
-<select id="tf"><option value="1m">1 Minute</option><option value="5m" selected>5 Minutes</option><option value="15m">15 Minutes</option></select>
-<button onclick="update()">SCAN MARKET</button>
-</div>
-<div class="card"><small class="muted">LIVE MARKET PRICE</small><h1 id="price">Loading...</h1><p id="change" class="muted">Binance Market</p></div>
-<div class="card"><h3>Live Chart</h3><div id="chart" style="height:320px"></div></div>
-<div class="card signal"><p class="muted">JAMRUF SIGNAL ENGINE</p><h2 id="signal" class="wait">WAIT</h2><p id="reason">Analyzing market...</p></div>
-<div class="stats">
-<div class="stat"><small>ENTRY PRICE</small><h3 id="entry">--</h3></div>
-<div class="stat"><small>STOP LOSS</small><h3 id="sl">--</h3></div>
-<div class="stat"><small>TAKE PROFIT</small><h3 id="tp">--</h3></div>
-<div class="stat"><small>RSI (14)</small><h3 id="rsi">--</h3></div>
-<div class="stat"><small>EMA 7</small><h3 id="ema7">--</h3></div>
-<div class="stat"><small>EMA 25</small><h3 id="ema25">--</h3></div>
-<div class="stat"><small>EMA 99</small><h3 id="ema99">--</h3></div>
-<div class="stat"><small>ATR (14)</small><h3 id="atr">--</h3></div>
-<div class="stat"><small>MACD</small><h3 id="macd">--</h3></div>
-<div class="stat"><small>LAST UPDATE</small><h3 id="time">--</h3></div>
-</div>
-<div class="card">
-<h3>🌐 JAMRUF Overall Performance</h3>
-<p class="muted">Combined results from all unique signals for every subscriber.</p>
-<div class="stats">
-<div class="stat"><small>TOTAL TRADES</small><h3 id="globalTotal">--</h3></div>
-<div class="stat"><small>WINS</small><h3 id="globalWins">--</h3></div>
-<div class="stat"><small>LOSSES</small><h3 id="globalLosses">--</h3></div>
-<div class="stat"><small>ACTIVE TRADES</small><h3 id="globalActive">--</h3></div>
-<div class="stat"><small>OVERALL WIN RATE</small><h3 id="globalWinRate">--</h3></div>
-</div>
-<p id="globalStatsStatus" class="muted">Shared performance database is not connected yet. Statistics will appear here after setup.</p>
-</div>
-<div class="card"><h3>Signal Information</h3><p id="details" class="muted">Waiting for market data...</p></div>
-<footer>JAMRUF — Crypto<br>Crypto market analysis platform<br>Signals are analytical indicators, not guaranteed predictions.</footer>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+:root{color-scheme:dark;--bg:#07111f;--panel:#102039;--line:#29415e;--muted:#9aabc0;--green:#39d6a5;--red:#ff6b81;--blue:#60a5fa;--amber:#f2c66d}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0,#173252,transparent 38%),var(--bg);color:#edf4ff;font:15px system-ui,Arial,sans-serif}main{max-width:1120px;margin:auto;padding:20px 15px 40px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.brand{font-size:24px;font-weight:900;letter-spacing:1px}.brand span{color:var(--blue)}.pill{font-size:12px;color:#83eac5;border:1px solid #245c4d;background:#102c29;padding:7px 11px;border-radius:30px}h1{font-size:clamp(27px,5vw,42px);margin:27px 0 4px}.sub,.small,.note,.muted{color:var(--muted)}.sub{margin:0 0 20px}.panel,.card{background:linear-gradient(145deg,#12243a,#0d1929);border:1px solid var(--line);border-radius:15px;padding:15px}.controls{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px}label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}select,input,button{width:100%;min-height:44px;border-radius:10px;padding:10px;background:#091729;color:#edf4ff;border:1px solid #314966;font:inherit}button{background:#1d568e;border-color:#367cbd;font-weight:750;cursor:pointer}button:disabled{opacity:.6}.status{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:13px 2px 17px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--amber)}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}.card{background:#0d1b2c;min-width:0}.head,.chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.signal{font-size:27px;font-weight:900;margin:16px 0 4px}.buy{color:var(--green)}.sell{color:var(--red)}.neutral{color:var(--amber)}.small{font-size:12px;line-height:1.5}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.metric{background:#14243a;border-radius:9px;padding:9px;min-width:0}.metric b{display:block;margin-top:4px;overflow-wrap:anywhere}.section{margin-top:14px}.section-title{font-weight:800;margin-bottom:9px}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:540px}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted)}.historyrow{display:flex;justify-content:space-between;gap:10px;background:#14243a;border-radius:8px;padding:9px;margin-top:7px;font-size:12px}.note{font-size:12px;line-height:1.65;margin-top:15px}.footer{text-align:center;color:#71859f;font-size:12px;margin-top:24px}.chart-panel{margin-top:14px}.chart-price{font-size:18px;font-weight:800;color:var(--green)}#liveChart{height:360px;width:100%;min-width:0}.chart-foot{font-size:11px;color:var(--muted);margin-top:8px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#14243a;border-radius:10px;padding:12px}.stat strong{display:block;font-size:23px;margin-top:5px}.notice{border:1px solid #806b36;background:#2b2515;color:#f6dda0;border-radius:10px;padding:12px;font-size:12px;line-height:1.55}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mutebtn{background:#25364b;border-color:#40536c}.greenbtn{background:#176b54;border-color:#2b9b7b}.badge{display:inline-block;border:1px solid #40536c;border-radius:20px;padding:4px 8px;font-size:11px;color:#b7c9dd}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hidden{display:none}@media(max-width:760px){.controls,.two{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}}@media(max-width:480px){.controls,.cards,.two,.stats,.formgrid{grid-template-columns:1fr}}
+</style></head><body><main>
+<div class="top"><div class="brand">JAMRUF <span>CRYPTO GET SIGNAL</span></div><div class="pill">● CRYPTO SIGNAL DASHBOARD</div></div>
+<h1>Trading signals at a glance.</h1><p class="sub">Binance Spot · EMA 7/25/99 · RSI 14 · MACD 12/26/9 · ATR 14</p>
+<section class="panel controls">
+<div><label for="symbol">CRYPTO PAIR</label><select id="symbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option><option>SOLUSDT</option><option>XRPUSDT</option><option>DOGEUSDT</option><option>ADAUSDT</option></select></div>
+<div><label for="tf">TIMEFRAME</label><select id="tf"><option value="1m">1 minute</option><option value="5m">5 minutes</option><option value="15m">15 minutes</option></select></div>
+<div><label for="interval">AUTO REFRESH</label><select id="interval"><option value="0">Off</option><option value="15000">15 seconds</option><option value="30000" selected>30 seconds</option><option value="60000">1 minute</option></select></div>
+<div style="align-self:end"><button id="go">GET SIGNAL ↗</button></div></section>
+<div class="status"><span class="dot" id="dot"></span><span id="status">Connecting to Binance Spot market data…</span><span id="updated" style="margin-left:auto"></span></div>
+<section class="panel chart-panel"><div class="chart-head"><div><div class="section-title">LIVE BINANCE SPOT CHART</div><div class="small" id="chartPair">BTCUSDT · 1m</div></div><div class="chart-price" id="livePrice">Waiting for live price…</div></div><div id="liveChart" aria-label="Live candlestick chart"></div><div class="chart-foot" id="chartStatus">Connecting to Binance WebSocket…</div></section>
+<section class="cards" id="cards"><div class="card"><div class="small">CURRENT SIGNAL</div><div class="signal neutral">LOADING…</div></div><div class="card"><div class="small">ENTRY / STOP LOSS</div><div class="signal">—</div></div><div class="card"><div class="small">TAKE PROFIT 1 / 2</div><div class="signal">—</div></div></section>
+<section class="panel section"><div class="section-title">Indicator confirmation</div><div class="tablewrap"><table><thead><tr><th>Indicator</th><th>Latest value</th><th>Reading</th></tr></thead><tbody id="ind"><tr><td colspan="3">Waiting for data.</td></tr></tbody></table></div></section>
+<section class="panel section"><div class="section-title">Recent signal checks (this browser session)</div><div id="history" class="small">Checks will appear after market data loads.</div></section>
+<section class="panel section"><div class="section-title">Subscriber winning statistics</div><div class="notice">Backend connection required. These figures are not active until the secure database/API is connected. Do not use browser-only storage for subscriber records.</div><div class="stats" style="margin-top:12px"><div class="stat"><span class="small">YOUR CLOSED TRADES</span><strong id="myTrades">—</strong></div><div class="stat"><span class="small">YOUR WIN RATE</span><strong id="myWinRate">—</strong></div><div class="stat"><span class="small">ALL USERS WIN RATE</span><strong id="allWinRate">—</strong></div></div><div class="section" style="margin-top:12px"><div class="section-title">Your winning trades</div><div class="tablewrap"><table><thead><tr><th>Pair</th><th>Direction</th><th>Entry</th><th>Exit</th><th>Result</th></tr></thead><tbody id="myWins"><tr><td colspan="5">Connect the authenticated subscriber API to show only this subscriber's trades.</td></tr></tbody></table></div></div></section>
+<section class="panel section"><div class="section-title">Subscription & payment</div><div class="two"><div><div class="badge">7-DAY FREE TRIAL</div><h2 style="margin:10px 0">USD 10 / month</h2><p class="small">After the 7-day trial, an active subscription is required to continue using subscriber-only features.</p><p><b>Payment network:</b> USDT · BEP20 (BNB Smart Chain)</p><p class="small">Payment wallet address must be configured by the site owner before publishing. Never send funds to an unverified address.</p></div><div><label for="registeredEmail">REGISTERED EMAIL</label><input id="registeredEmail" type="email" placeholder="Your account email"><label for="txHash" style="margin-top:10px">PAYMENT TRANSACTION HASH</label><input id="txHash" placeholder="Paste BEP20 transaction hash"><button class="greenbtn" id="paymentEmail" style="margin-top:10px">PREPARE PAYMENT CONFIRMATION EMAIL</button><p class="small">This prepares an email for manual review; it does not verify payment or activate a subscription automatically.</p></div></div></section>
+<section class="panel section"><div class="section-title">Risk disclaimer</div><p class="note">JAMRUF GET SIGNAL provides technical market information for educational purposes only. Signals are not financial advice and do not guarantee profits or a 90% success rate. Crypto trading involves substantial risk, including loss of capital. Always verify prices, fees, liquidity and signals before making a decision. This page uses Binance public Spot market data only and does not place trades or access exchange accounts.</p></section>
+<div class="footer">JAMRUF · crypto</div></main>
 <script>
-const $ = id => document.getElementById(id);
-const TFS = ['1m','5m','15m'];
-let livePrice=null, priceSocket=null, reconnectTimer=null, scanId=0;
-const fmt = v => v.toLocaleString('en-US',{maximumFractionDigits: v<1?6:v<100?4:2});
-
-function emaSeries(v,p){
- const k=2/(p+1); const out=[v[0]];
- for(let i=1;i<v.length;i++) out.push(v[i]*k+out[i-1]*(1-k));
- return out;
-}
-const last = a => a[a.length-1];
-
-function rsi(v,p=14){
- let g=0,l=0;
- for(let i=1;i<v.length;i++){
-  const d=v[i]-v[i-1], up=Math.max(d,0), down=Math.max(-d,0);
-  if(i<=p){ g+=up/p; l+=down/p; }
-  else { g=(g*(p-1)+up)/p; l=(l*(p-1)+down)/p; }
- }
- if(l===0) return g===0?50:100;
- return 100-100/(1+g/l);
-}
-
-function atr(d,p=14){
- let a=0;
- for(let i=1;i<d.length;i++){
-  const tr=Math.max(d[i].h-d[i].l,Math.abs(d[i].h-d[i-1].c),Math.abs(d[i].l-d[i-1].c));
-  a = i<=p ? a+tr/p : (a*(p-1)+tr)/p;
- }
- return a;
-}
-
-function analyse(d){
- const c=d.map(x=>x.c);
- const e7=last(emaSeries(c,7)), e25=last(emaSeries(c,25)), e99=last(emaSeries(c,99));
- const fast=emaSeries(c,12), slow=emaSeries(c,26);
- const line=fast.map((x,i)=>x-slow[i]);
- const macd=last(line), sig=last(emaSeries(line,9)), r=rsi(c);
- let dir=0;
- if(e7>e25 && e25>e99 && r>50 && macd>sig) dir=1;
- if(e7<e25 && e25<e99 && r<50 && macd<sig) dir=-1;
- const avgVol=d.slice(-21,-1).reduce((a,x)=>a+x.v,0)/20;
- const volRatio=avgVol ? last(d).v/avgVol : 0;
- return {dir,e7,e25,e99,macd,rsi:r,atr:atr(d),volRatio,close:last(c)};
-}
-
-async function candles(pair,tf){
- const r=await fetch('https://api.binance.com/api/v3/klines?symbol='+pair+'&interval='+tf+'&limit=500');
- if(!r.ok) throw Error('Candle data unavailable');
- const k=await r.json();
- return k.map(x=>({t:x[0]/1000,o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}));
-}
-
-function connectPriceStream(){
- clearTimeout(reconnectTimer);
- if(priceSocket){ priceSocket.onclose=null; priceSocket.onmessage=null; priceSocket.close(); }
- livePrice=null;
- $('price').textContent='Loading...';
- $('change').textContent='Binance Market';
- priceSocket=new WebSocket('wss://stream.binance.com:9443/ws/'+$('pair').value.toLowerCase()+'@ticker');
- priceSocket.onmessage=e=>{
-  const t=JSON.parse(e.data);
-  livePrice=+t.c;
-  $('price').textContent=fmt(livePrice);
-  tickChart(livePrice);
-  $('change').textContent='24h Change: '+(+t.P).toFixed(2)+'% | LIVE';
- };
- priceSocket.onclose=()=>{
-  livePrice=null;
-  $('change').textContent='Reconnecting...';
-  reconnectTimer=setTimeout(connectPriceStream,5000);
- };
-}
-
-function clearValues(){
- ['entry','sl','tp','rsi','ema7','ema25','ema99','atr','macd','time'].forEach(i=>$(i).textContent='--');
- $('details').textContent='Waiting for market data...';
-}
-
-function show(text,cls,reason){
- $('signal').textContent=text; $('signal').className=cls; $('reason').textContent=reason;
-}
-
-async function update(){
- const id=++scanId, pair=$('pair').value, tf=$('tf').value;
- try{
-  const all=await Promise.all(TFS.map(t=>candles(pair,t)));
-  if(id!==scanId) return; // an older scan: ignore
-  drawChart(all[TFS.indexOf(tf)]);
-  const res=all.map(d=>analyse(d.slice(0,-1))), a=res[TFS.indexOf(tf)];
-  const agree=res.every(x=>x.dir===res[0].dir) ? res[0].dir : 0;
-  const volOk=a.volRatio>1;
-  const dir=volOk ? agree : 0;
-  const price=livePrice || a.close;
-  if(!livePrice) $('price').textContent=fmt(price);
-  $('entry').textContent=fmt(price);
-  $('sl').textContent=dir?fmt(price-dir*a.atr*1.5):'--';
-  $('tp').textContent=dir?fmt(price+dir*a.atr*1.8):'--';
-  $('rsi').textContent=a.rsi.toFixed(2);
-  $('ema7').textContent=fmt(a.e7);
-  $('ema25').textContent=fmt(a.e25);
-  $('ema99').textContent=fmt(a.e99);
-  $('atr').textContent=a.atr.toPrecision(5);
-  $('macd').textContent=a.macd.toPrecision(5);
-  $('time').textContent=new Date().toLocaleTimeString();
-  $('details').textContent=pair+' | '+TFS.map((t,i)=>t+': '+['Bearish','Neutral','Bullish'][res[i].dir+1]).join(' | ')+
-   ' | Volume: '+a.volRatio.toFixed(2)+'x average | Reward/Risk: 1.2';
- }catch(err){
-  if(id!==scanId) return;
-  clearValues();
-  show('ERROR','sell',err.message);
- }
-}
-
-function restart(){ lastBar=null; if(series) series.setData([]); clearValues(); show('SCANNING...','wait','Analyzing market...'); update(); }
-$('pair').addEventListener('change',()=>{connectPriceStream();restart();});
-$('tf').addEventListener('change',restart);
-
-
-let chart=null, series=null, lastBar=null;
-const local = t => t - new Date().getTimezoneOffset()*60;
-
-function drawChart(d){
- if(!window.LightweightCharts){ $('chart').textContent='Chart could not load'; return; }
- if(!chart){
-  chart=LightweightCharts.createChart($('chart'),{autoSize:true,layout:{background:{color:'#111b2d'},textColor:'#91a3bf'},timeScale:{timeVisible:true}});
-  series=chart.addCandlestickSeries();
- }
- const bars=d.map(x=>({time:local(x.t),open:x.o,high:x.h,low:x.l,close:x.c}));
- series.setData(bars); lastBar=bars[bars.length-1];
-}
-function tickChart(p){
- if(!series||!lastBar) return;
- lastBar={...lastBar,close:p,high:Math.max(lastBar.high,p),low:Math.min(lastBar.low,p)};
- series.update(lastBar);
-}
-
-connectPriceStream();
-update();
-setInterval(update,30000);
-</script>
-</body>
-</html>
+/* BACKEND SETUP: Set this to your own HTTPS API base URL after your database/auth API is deployed.
+   Required secure endpoints (server must derive subscriber identity from auth token):
+   GET /api/me/stats ; GET /api/me/winning-trades ; GET /api/stats/overall
+   Never put database service-role keys, exchange secrets or private credentials in this HTML. */
+const API_BASE=""; // Example: https://your-api.example.com
+const el=id=>document.getElementById(id);let timer=null,seen="",historyItems=[],chart=null,candleSeries=null,liveSocket=null,reconnectTimer=null;
+function initChart(){if(!window.LightweightCharts){el('chartStatus').textContent='Chart library failed to load. Check internet.';return}const node=el('liveChart');chart=LightweightCharts.createChart(node,{width:node.clientWidth,height:360,layout:{background:{type:'solid',color:'#0d1b2c'},textColor:'#9aabc0'},grid:{vertLines:{color:'#20344b'},horzLines:{color:'#20344b'}},rightPriceScale:{borderColor:'#29415e'},timeScale:{borderColor:'#29415e',timeVisible:true},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});candleSeries=chart.addCandlestickSeries({upColor:'#39d6a5',downColor:'#ff6b81',borderUpColor:'#39d6a5',borderDownColor:'#ff6b81',wickUpColor:'#39d6a5',wickDownColor:'#ff6b81'});if(window.ResizeObserver)new ResizeObserver(()=>chart.applyOptions({width:node.clientWidth})).observe(node);else addEventListener('resize',()=>chart.applyOptions({width:node.clientWidth}))}
+function connectStream(){if(liveSocket){liveSocket.onclose=null;liveSocket.close();liveSocket=null}clearTimeout(reconnectTimer);const s=el('symbol').value.toLowerCase(),tf=el('tf').value;el('chartPair').textContent=el('symbol').value+' · '+tf;el('chartStatus').textContent='Connecting to Binance WebSocket…';liveSocket=new WebSocket(`wss://stream.binance.com:9443/ws/${s}@kline_${tf}`);liveSocket.onopen=()=>el('chartStatus').textContent='Live WebSocket connected · Binance Spot';liveSocket.onmessage=e=>{try{const k=JSON.parse(e.data).k;if(!k)return;const c={time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c};if(candleSeries)candleSeries.update(c);el('livePrice').textContent=fmt(+k.c);el('chartStatus').textContent='Live candle '+(k.x?'closed':'updating')+' · '+new Date().toLocaleTimeString()}catch(_){}};liveSocket.onerror=()=>el('chartStatus').textContent='WebSocket connection error';liveSocket.onclose=()=>{el('chartStatus').textContent='Disconnected; reconnecting shortly…';reconnectTimer=setTimeout(connectStream,5000)}}
+function ema(v,p){let a=[v[0]],k=2/(p+1);for(let i=1;i<v.length;i++)a.push(v[i]*k+a[i-1]*(1-k));return a}function rsi(v,p=14){let a=Array(v.length).fill(null),g=0,l=0;for(let i=1;i<=p;i++){let d=v[i]-v[i-1];g+=Math.max(d,0);l+=Math.max(-d,0)}g/=p;l/=p;a[p]=l===0?100:100-100/(1+g/l);for(let i=p+1;i<v.length;i++){let d=v[i]-v[i-1];g=(g*(p-1)+Math.max(d,0))/p;l=(l*(p-1)+Math.max(-d,0))/p;a[i]=l===0?100:100-100/(1+g/l)}return a}function macd(v){let f=ema(v,12),s=ema(v,26),m=v.map((_,i)=>f[i]-s[i]);return[m,ema(m,9)]}function atr(h,l,c,p=14){let tr=c.map((x,i)=>i?Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])):h[i]-l[i]),a=Array(c.length).fill(null),x=tr.slice(1,p+1).reduce((q,n)=>q+n,0)/p;a[p]=x;for(let i=p+1;i<tr.length;i++){x=(x*(p-1)+tr[i])/p;a[i]=x}return a}const fmt=x=>Number.isFinite(x)?x.toLocaleString(undefined,{maximumFractionDigits:8}):'—';
+function addHistory(sig,price,time){let key=el('symbol').value+el('tf').value+time;if(key===seen)return;seen=key;historyItems.unshift({sig,price,time});historyItems=historyItems.slice(0,8);el('history').innerHTML=historyItems.map(x=>`<div class="historyrow"><span>${el('symbol').value} · ${el('tf').value} · <b class="${x.sig==='BUY'?'buy':x.sig==='SELL'?'sell':'neutral'}">${x.sig}</b></span><span>${fmt(x.price)} · ${new Date(x.time).toLocaleTimeString()}</span></div>`).join('')}
+async function load(){let b=el('go');b.disabled=true;el('status').textContent='Fetching Binance candles…';el('dot').className='dot';try{let symbol=el('symbol').value,tf=el('tf').value,res=await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${tf}&limit=250`,{cache:'no-store'});if(!res.ok)throw Error('Binance API HTTP '+res.status);let raw=await res.json();if(!Array.isArray(raw)||raw.length<120)throw Error('Not enough candle history');let bars=raw.slice(0,-1),c=bars.map(x=>+x[4]),h=bars.map(x=>+x[2]),l=bars.map(x=>+x[3]),e7=ema(c,7),e25=ema(c,25),e99=ema(c,99),rv=rsi(c),[ml,ms]=macd(c),av=atr(h,l,c),i=c.length-1,p=i-1;if(candleSeries){candleSeries.setData(raw.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));chart.timeScale().fitContent()}el('livePrice').textContent=fmt(+raw[raw.length-1][4]);let vals=[e7[i],e25[i],e99[i],rv[i],ml[i],ms[i],av[i]];if(!vals.every(Number.isFinite))throw Error('Indicators not ready');let buy=e7[p]<=e25[p]&&e7[i]>e25[i]&&c[i]>e99[i]&&rv[i]>50&&ml[i]>ms[i],sell=e7[p]>=e25[p]&&e7[i]<e25[i]&&c[i]<e99[i]&&rv[i]<50&&ml[i]<ms[i],score=(e7[i]>e25[i]?1:0)+(c[i]>e99[i]?1:0)+(rv[i]>50?1:0)+(ml[i]>ms[i]?1:0),sig=buy?'BUY':sell?'SELL':'NO SIGNAL',entry=c[i],risk=av[i]*1.5,sl=buy?entry-risk:sell?entry+risk:null,tp1=buy?entry+risk:sell?entry-risk:null,tp2=buy?entry+2*risk:sell?entry-2*risk:null,cls=sig==='BUY'?'buy':sig==='SELL'?'sell':'neutral';
+el('cards').innerHTML=`<div class="card"><div class="head"><b>${symbol}</b><span class="small">${tf}</span></div><div class="signal ${cls}">${sig}</div><div class="small">Signal strength (indicator alignment): ${score}/4 (${score*25}%)</div><div class="small">Closed candle: ${new Date(bars[i][6]).toLocaleString()}</div></div><div class="card"><div class="small">ENTRY / STOP LOSS</div><div class="metrics"><div class="metric"><span class="small">Entry</span><b>${fmt(entry)}</b></div><div class="metric"><span class="small">Stop loss</span><b>${sl===null?'—':fmt(sl)}</b></div></div></div><div class="card"><div class="small">TAKE PROFIT TARGETS</div><div class="metrics"><div class="metric"><span class="small">TP1 · 1R</span><b>${tp1===null?'—':fmt(tp1)}</b></div><div class="metric"><span class="small">TP2 · 2R</span><b>${tp2===null?'—':fmt(tp2)}</b></div></div></div>`;
+let rows=[['EMA 7 / EMA 25',fmt(e7[i])+' / '+fmt(e25[i]),e7[i]>e25[i]?'Fast EMA above':'Fast EMA below/equal'],['EMA 99',fmt(e99[i]),c[i]>e99[i]?'Price above':'Price below/equal'],['RSI 14',fmt(rv[i]),rv[i]>50?'Above 50':'Below/equal 50'],['MACD / Signal',fmt(ml[i])+' / '+fmt(ms[i]),ml[i]>ms[i]?'MACD above signal':'MACD below/equal'],['ATR 14',fmt(av[i]),'Volatility measure']];el('ind').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');addHistory(sig,entry,bars[i][6]);el('status').textContent='Connected · Binance Spot · '+bars.length+' completed candles';el('dot').className='dot ok';el('updated').textContent='Updated '+new Date().toLocaleTimeString()}catch(e){el('status').textContent='Data unavailable: '+e.message;el('dot').className='dot bad'}finally{b.disabled=false}}
+async function loadSubscriberStats(){if(!API_BASE){console.info('Subscriber stats pending secure backend configuration');return}try{const headers={};const token=sessionStorage.getItem('jamruf_auth_token');if(token)headers.Authorization='Bearer '+token;const [mine,wins,all]=await Promise.all([fetch(API_BASE+'/api/me/stats',{headers}),fetch(API_BASE+'/api/me/winning-trades',{headers}),fetch(API_BASE+'/api/stats/overall')]);if(!mine.ok||!wins.ok||!all.ok)throw Error('Subscriber API unavailable');const m=await mine.json(),w=await wins.json(),a=await all.json();el('myTrades').textContent=m.closed_trades??'—';el('myWinRate').textContent=m.win_rate==null?'—':m.win_rate+'%';el('allWinRate').textContent=a.win_rate==null?'—':a.win_rate+'%';el('myWins').innerHTML=(w.trades||[]).map(t=>`<tr><td>${safe(t.symbol)}</td><td>${safe(t.side)}</td><td>${fmt(+t.entry_price)}</td><td>${fmt(+t.exit_price)}</td><td>${safe(t.result)}</td></tr>`).join('')||'<tr><td colspan="5">No winning trades yet.</td></tr>'}catch(e){console.warn('Subscriber stats:',e.message)}}function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function setTimer(){clearInterval(timer);let n=+el('interval').value;if(n)timer=setInterval(load,n)}el('go').addEventListener('click',load);el('symbol').addEventListener('change',()=>{seen='';connectStream();load()});el('tf').addEventListener('change',()=>{seen='';connectStream();load()});el('interval').addEventListener('change',setTimer);el('paymentEmail').addEventListener('click',()=>{let email=el('registeredEmail').value.trim(),hash=el('txHash').value.trim();if(!email||!hash){alert('Enter your registered email and BEP20 transaction hash.');return}let subject=encodeURIComponent('JAMRUF GET SIGNAL - USDT BEP20 Payment Confirmation'),body=encodeURIComponent('Registered email: '+email+'\nNetwork: USDT BEP20 (BNB Smart Chain)\nTransaction hash: '+hash+'\nPlease review my payment and subscription.');location.href='mailto:?subject='+subject+'&body='+body});initChart();connectStream();setTimer();load();loadSubscriberStats();
+</script></body></html>
