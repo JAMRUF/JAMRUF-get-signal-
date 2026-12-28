@@ -44,7 +44,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <section class="panel section"><div class="head"><div><div class="section-title" id="chartTitle">LIVE BINANCE SPOT CHART</div><div class="small" id="chartPair">BTCUSDT · 15m</div></div><div class="chart-price" id="livePrice">Waiting for live price…</div></div><div id="liveChart"></div><div class="chart-foot" id="chartStatus">Connecting to WebSocket…</div></section>
 <section class="cards section" id="cards"><div class="card"><div class="small">CURRENT SIGNAL</div><div class="signal neutral">LOADING…</div></div><div class="card"><div class="small">ENTRY / STOP LOSS</div><div class="signal">—</div></div><div class="card"><div class="small">TAKE PROFIT 1 / 2</div><div class="signal">—</div></div></section>
 
-<section class="panel section"><div class="section-title">Technical indicator confirmation</div><div class="small">EMA 7/25/99 · RSI · MACD · ATR · Bollinger Bands · Stochastic RSI · ADX/DMI · VWAP · Volume SMA · Supertrend · Ichimoku · CCI · OBV</div><div class="tablewrap"><table><thead><tr><th>Indicator</th><th>Latest value</th><th>Reading</th></tr></thead><tbody id="ind"><tr><td colspan="3">Waiting for data.</td></tr></tbody></table></div></section>
+<section class="panel section"><div class="section-title">Technical indicator confirmation</div><div class="small">EMA 7/25/99 · RSI · MACD · ATR · Bollinger Bands · Stochastic RSI · ADX/DMI · VWAP · Volume SMA · Supertrend · Ichimoku · CCI · OBV · ZigZag</div><div class="tablewrap"><table><thead><tr><th>Indicator</th><th>Latest value</th><th>Reading</th></tr></thead><tbody id="ind"><tr><td colspan="3">Waiting for data.</td></tr></tbody></table></div></section>
 <section class="panel section"><div class="section-title">Recent signal checks (this browser session)</div><div id="history" class="small">Checks will appear after market data loads.</div></section>
 
 <section class="panel section"><div class="section-title">Public &amp; Subscriber Statistics</div><div class="notice">Total registered members, total closed trades and overall win rate are public aggregate statistics. Your personal trades and personal win rate are private to your logged-in account.</div>
@@ -76,8 +76,8 @@ Never place database service-role keys or Binance private keys in this HTML.
 */
 const API_BASE="";
 const $=id=>document.getElementById(id);
-let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[];
-const fmt=(n,d=8)=>Number.isFinite(Number(n))?Number(n).toLocaleString(undefined,{maximumFractionDigits:d}):"—";
+let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[],scanInProgress=false;
+const fmt=(n,d=8)=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))?Number(n).toLocaleString(undefined,{maximumFractionDigits:d}):"—";
 const futures=()=> $("market").value==="futures";
 const apiBase=()=>futures()?"https://fapi.binance.com":"https://api.binance.com";
 const socketBase=()=>futures()?"wss://fstream.binance.com/ws/":"wss://stream.binance.com:9443/ws/";
@@ -115,7 +115,7 @@ function ichimoku(h,l,c){const mid=(p,i)=>{if(i<p-1)return null;return(Math.max(
 function renderIndicators(rows){$("ind").innerHTML=rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join("")}
 function addHistory(text){historyItems.unshift({text,time:new Date().toLocaleTimeString()});historyItems=historyItems.slice(0,8);$("history").innerHTML=historyItems.map(x=>`<div class="historyrow"><span>${x.text}</span><span>${x.time}</span></div>`).join("")}
 async function getKlines(symbol=$("symbol").value){const url=apiBase()+klinePath()+"?symbol="+symbol+"&interval=15m&limit=200";const r=await fetch(url);if(!r.ok)throw Error(symbol+" market data request failed ("+r.status+")");return r.json()}
-function zigzagDirection(h,l,c,threshold=0.005){let lastPivot=0,lastPrice=c[0],direction=0;for(let i=1;i<c.length;i++){const move=(c[i]-lastPrice)/Math.max(lastPrice,1e-12);if(direction>=0&&h[i]>=lastPrice){lastPivot=i;lastPrice=h[i];direction=1}else if(direction<=0&&l[i]<=lastPrice){lastPivot=i;lastPrice=l[i];direction=-1}if(Math.abs(move)>=threshold){direction=move>0?1:-1;lastPivot=i;lastPrice=direction>0?l[i]:h[i]}}return direction}
+function zigzagDirection(h,l,c,threshold=0.005){if(c.length<2)return 0;let direction=c[1]>=c[0]?1:-1,extreme=direction>0?h[0]:l[0],confirmed=0;for(let i=1;i<c.length;i++){if(direction>0){if(h[i]>extreme)extreme=h[i];if((extreme-l[i])/Math.max(extreme,1e-12)>=threshold){direction=-1;confirmed=-1;extreme=l[i]}}else{if(l[i]<extreme)extreme=l[i];if((h[i]-extreme)/Math.max(extreme,1e-12)>=threshold){direction=1;confirmed=1;extreme=h[i]}}}return confirmed|| (c[c.length-1]>=c[0]?1:-1)}
 async function updateFuturesExtras(){if(!futures()){$("funding").textContent="—";$("openInterest").textContent="—";return}const s=$("symbol").value;try{const [f,o]=await Promise.all([fetch("https://fapi.binance.com/fapi/v1/premiumIndex?symbol="+s),fetch("https://fapi.binance.com/fapi/v1/openInterest?symbol="+s)]);if(f.ok){const d=await f.json();$("funding").textContent=(Number(d.lastFundingRate)*100).toFixed(5)+"%"}if(o.ok){const d=await o.json();$("openInterest").textContent=fmt(d.openInterest,2)+" "+s.replace("USDT","")}}catch(e){$("funding").textContent="Unavailable";$("openInterest").textContent="Unavailable"}}
 let coinUniverse=[],universeMarket="";
 const excludedBases=new Set(["USDC","FDUSD","TUSD","USDP","DAI","USDE","USDD","BUSD","UST","EUR","GBP","BRL","TRY","AUD","BIDR","IDRT","UAH","NGN","RUB"]);
@@ -136,6 +136,7 @@ async function loadUniverse(){
  return coinUniverse;
 }
 async function loadSignal(){
+ if(scanInProgress)return;scanInProgress=true;
  const button=$("go");button.disabled=true;button.textContent="SCANNING 200 COINS…";setStatus("Preparing 200 Binance USDT pairs for BUY-only scan…");
  try{
   const symbols=await loadUniverse();
@@ -169,6 +170,7 @@ async function loadSignal(){
   }
   const rejected=results.filter(x=>x.status==="rejected").length;
   const ranked=results.filter(x=>x.status==="fulfilled").map(x=>x.value).sort((a,b)=>b.score-a.score||b.up-a.up);
+  if(rejected>0){$("cards").innerHTML=`<div class="card"><div class="small">200-PAIR SCAN</div><div class="signal neutral">SCAN INCOMPLETE</div><div class="small">${rejected} pair(s) could not be checked. No signal is published unless all 200 pairs are successfully scanned.</div></div>`;$("ind").innerHTML="<tr><td colspan=\"3\">Scan incomplete; retry after market data is available.</td></tr>";setStatus("Scan incomplete: "+rejected+" of 200 pairs unavailable. No signal published.","bad");await updateFuturesExtras();return;}
   const best=ranked.find(x=>x.score>=95&&x.side==="BUY");
   if(!best){
    $("cards").innerHTML='<div class="card"><div class="small">TOP BUY-ONLY SIGNAL · 200 PAIRS · 15m</div><div class="signal neutral">NO QUALIFIED BUY</div><div class="small">No pair reached 95% bullish indicator agreement. SELL/SHORT signals are disabled and will never be shown.</div></div>';
@@ -187,7 +189,7 @@ async function loadSignal(){
   if(rejected)$("chartStatus").textContent+=" "+rejected+" pairs unavailable and skipped.";
   await updateFuturesExtras();
  }catch(e){setStatus(e.message,"bad");$("chartStatus").textContent=e.message}
- finally{button.disabled=false;button.textContent="SCAN 200 COINS · BUY ONLY ↗"}
+ finally{scanInProgress=false;button.disabled=false;button.textContent="SCAN 200 COINS · BUY ONLY ↗"}
 }
 function restartRefresh(){clearInterval(refreshTimer);const ms=Number($("interval").value);if(ms>0)refreshTimer=setInterval(loadSignal,ms)}
 function marketChanged(){ $("futuresOptions").classList.toggle("hidden",!futures());connectSocket();loadSignal()}
