@@ -44,7 +44,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <section class="panel section"><div class="head"><div><div class="section-title" id="chartTitle">LIVE BINANCE SPOT CHART</div><div class="small" id="chartPair">BTCUSDT · 5m</div></div><div class="chart-price" id="livePrice">Waiting for live price…</div></div><div id="liveChart"></div><div class="chart-foot" id="chartStatus">Connecting to WebSocket…</div></section>
 <section class="cards section" id="cards"><div class="card"><div class="small">CURRENT SIGNAL</div><div class="signal neutral">LOADING…</div></div><div class="card"><div class="small">ENTRY / STOP LOSS</div><div class="signal">—</div></div><div class="card"><div class="small">TAKE PROFIT 1 / 2</div><div class="signal">—</div></div></section>
 
-<section class="panel section"><div class="section-title">Technical indicator confirmation</div><div class="small">EMA 7/25/99 · RSI · MACD · ATR · Bollinger Bands · Stochastic RSI · ADX/DMI · VWAP · Volume SMA · Supertrend · Ichimoku · CCI · OBV · ZigZag</div><div class="tablewrap"><table><thead><tr><th>Indicator</th><th>Latest value</th><th>Reading</th></tr></thead><tbody id="ind"><tr><td colspan="3">Waiting for data.</td></tr></tbody></table></div></section>
+<section class="panel section"><div class="section-title">Technical indicator confirmation</div><div class="small">30 indicator families · Trend · Momentum · Volume · Volatility · Price Action · Group-balanced scoring</div><div class="tablewrap"><table><thead><tr><th>Indicator</th><th>Latest value</th><th>Reading</th></tr></thead><tbody id="ind"><tr><td colspan="3">Waiting for data.</td></tr></tbody></table></div></section>
 <section class="panel section"><div class="section-title">Recent signal checks (this browser session)</div><div id="history" class="small">Checks will appear after market data loads.</div></section>
 
 <section class="panel section"><div class="section-title">Public &amp; Subscriber Statistics</div><div class="notice">Total registered members, total closed trades and overall win rate are public aggregate statistics. Your personal trades and personal win rate are private to your logged-in account.</div>
@@ -112,6 +112,16 @@ function cci(h,l,c,p=20){const tp=c.map((x,i)=>(h[i]+l[i]+x)/3),avg=sma(tp,p),ou
 function obv(c,v){const out=Array(c.length).fill(0);for(let i=1;i<c.length;i++)out[i]=out[i-1]+(c[i]>c[i-1]?v[i]:c[i]<c[i-1]?-v[i]:0);return out}
 function supertrend(h,l,c,a,mult=3){const n=c.length,up=Array(n).fill(null),dn=Array(n).fill(null),dir=Array(n).fill(1),av=atr(h,l,c);for(let i=1;i<n;i++){if(av[i]===null)continue;const mid=(h[i]+l[i])/2,bu=mid+mult*av[i],bl=mid-mult*av[i];up[i]=i===1||up[i-1]===null?bu:(bu<up[i-1]||c[i-1]>up[i-1]?bu:up[i-1]);dn[i]=i===1||dn[i-1]===null?bl:(bl>dn[i-1]||c[i-1]<dn[i-1]?bl:dn[i-1]);dir[i]=c[i]>up[i-1]?1:c[i]<dn[i-1]?-1:dir[i-1]}return{dir,band:dir.map((d,i)=>d===1?dn[i]:up[i])}}
 function ichimoku(h,l,c){const mid=(p,i)=>{if(i<p-1)return null;return(Math.max(...h.slice(i-p+1,i+1))+Math.min(...l.slice(i-p+1,i+1)))/2};return c.map((_,i)=>({tenkan:mid(9,i),kijun:mid(26,i),spanA:(mid(9,i)!==null&&mid(26,i)!==null)?(mid(9,i)+mid(26,i))/2:null,spanB:mid(52,i)}))}
+function williamsR(h,l,c,p=14){return c.map((_,i)=>{if(i<p-1)return null;const hi=Math.max(...h.slice(i-p+1,i+1)),lo=Math.min(...l.slice(i-p+1,i+1));return hi===lo?-50:(hi-c[i])/(hi-lo)*-100})}
+function roc(a,p=12){return a.map((x,i)=>i<p?null:(x/a[i-p]-1)*100)}
+function stochastic(h,l,c,p=14){return c.map((x,i)=>{if(i<p-1)return null;const hi=Math.max(...h.slice(i-p+1,i+1)),lo=Math.min(...l.slice(i-p+1,i+1));return hi===lo?50:(x-lo)/(hi-lo)*100})}
+function mfi(h,l,c,v,p=14){const tp=c.map((x,i)=>(h[i]+l[i]+c[i])/3),out=Array(c.length).fill(null);for(let i=p;i<c.length;i++){let pos=0,neg=0;for(let j=i-p+1;j<=i;j++){const flow=tp[j]*v[j];if(tp[j]>tp[j-1])pos+=flow;else if(tp[j]<tp[j-1])neg+=flow}out[i]=neg===0?100:100-100/(1+pos/neg)}return out}
+function cmf(h,l,c,v,p=20){return c.map((_,i)=>{if(i<p-1)return null;let mfv=0,vol=0;for(let j=i-p+1;j<=i;j++){const range=h[j]-l[j],m=range?((c[j]-l[j])-(h[j]-c[j]))/range:0;mfv+=m*v[j];vol+=v[j]}return vol?mfv/vol:0})}
+function aroon(h,l,p=25){return h.map((_,i)=>{if(i<p-1)return null;let hi=i-p+1,lo=hi;for(let j=hi+1;j<=i;j++){if(h[j]>=h[hi])hi=j;if(l[j]<=l[lo])lo=j}return{up:(p-(i-hi))/p*100,down:(p-(i-lo))/p*100}})}
+function psar(h,l,step=.02,max=.2){let bull=true,af=step,sar=l[0],ep=h[0];const out=Array(h.length).fill(null);for(let i=1;i<h.length;i++){sar=sar+af*(ep-sar);if(bull){sar=Math.min(sar,l[i-1],i>1?l[i-2]:l[i-1]);if(l[i]<sar){bull=false;sar=ep;ep=l[i];af=step}else if(h[i]>ep){ep=h[i];af=Math.min(max,af+step)}}else{sar=Math.max(sar,h[i-1],i>1?h[i-2]:h[i-1]);if(h[i]>sar){bull=true;sar=ep;ep=h[i];af=step}else if(l[i]<ep){ep=l[i];af=Math.min(max,af+step)}}out[i]={value:sar,bull}}return out}
+function adLine(h,l,c,v){let sum=0;return c.map((x,i)=>{const range=h[i]-l[i];sum+=(range?((x-l[i])-(h[i]-x))/range:0)*v[i];return sum})}
+function pivots(h,l,c){const i=c.length-2,pp=(h[i]+l[i]+c[i])/3;return{pp,r1:2*pp-l[i],s1:2*pp-h[i]}}
+function fibLevels(h,l,c,p=100){const hi=Math.max(...h.slice(-p)),lo=Math.min(...l.slice(-p)),level=lo+(hi-lo)*.618;return{hi,lo,level}}
 function renderIndicators(rows){$("ind").innerHTML=rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join("")}
 function addHistory(text){historyItems.unshift({text,time:new Date().toLocaleTimeString()});historyItems=historyItems.slice(0,8);$("history").innerHTML=historyItems.map(x=>`<div class="historyrow"><span>${x.text}</span><span>${x.time}</span></div>`).join("")}
 async function getKlines(symbol=$("symbol").value){const url=apiBase()+klinePath()+"?symbol="+symbol+"&interval=5m&limit=200";const r=await fetch(url);if(!r.ok)throw Error(symbol+" market data request failed ("+r.status+")");return r.json()}
@@ -147,22 +157,41 @@ async function loadSignal(){
     const raw=await getKlines(symbol);if(!raw||raw.length<100)throw Error("Insufficient candles");
     const closed=raw.slice(0,-1),o=closed.map(x=>+x[1]),h=closed.map(x=>+x[2]),l=closed.map(x=>+x[3]),c=closed.map(x=>+x[4]),v=closed.map(x=>+x[5]),i=c.length-1,price=c[i];
     const e7=ema(c,7),e25=ema(c,25),e99=ema(c,99),rr=rsi(c),mc=macd(c),aa=atr(h,l,c),bb=bollinger(c),st=stochRsi(rr),dm=dmi(h,l,c),vw=calcVwap(h,l,c,v),volAvg=sma(v,20),cc=cci(h,l,c),ob=obv(c,v),su=supertrend(h,l,c,aa),ic=ichimoku(h,l,c),zz=zigzagDirection(h,l,c);
-    const checks=[],add=(name,val,up,down)=>checks.push({name,val,up:!!up,down:!!down});
-    add("EMA 7 / 25",fmt(e7[i])+" / "+fmt(e25[i]),e7[i]>e25[i],e7[i]<e25[i]);
-    add("EMA 25 / 99",fmt(e25[i])+" / "+fmt(e99[i]),e25[i]>e99[i],e25[i]<e99[i]);
-    add("RSI 14",rr[i].toFixed(2),rr[i]>55,rr[i]<45);
-    add("MACD 12/26/9",fmt(mc.hist[i]),mc.hist[i]>0,mc.hist[i]<0);
-    add("Bollinger Bands",price>bb.mid[i]?"Above mid":"Below mid",price>bb.mid[i],price<bb.mid[i]);
-    add("Stochastic RSI",fmt(st.k[i],2),st.k[i]>st.d[i]&&st.k[i]<80,st.k[i]<st.d[i]&&st.k[i]>20);
-    add("ADX / DMI",fmt(dm.adx[i],2)+" · +DI "+fmt(dm.pdi[i],2)+" / -DI "+fmt(dm.mdi[i],2),dm.adx[i]>20&&dm.pdi[i]>dm.mdi[i],dm.adx[i]>20&&dm.mdi[i]>dm.pdi[i]);
-    add("VWAP",fmt(vw[i]),price>vw[i],price<vw[i]);
-    add("Volume SMA 20",fmt(v[i],2)+" / "+fmt(volAvg[i],2),v[i]>volAvg[i]&&price>o[i],v[i]>volAvg[i]&&price<o[i]);
-    add("Supertrend",su.dir[i]===1?"Bullish":"Bearish",su.dir[i]===1,su.dir[i]===-1);
-    add("Ichimoku Cloud",ic[i].spanA!==null&&price>Math.max(ic[i].spanA,ic[i].spanB)?"Above cloud":ic[i].spanA!==null&&price<Math.min(ic[i].spanA,ic[i].spanB)?"Below cloud":"Inside / forming",ic[i].spanA!==null&&price>Math.max(ic[i].spanA,ic[i].spanB),ic[i].spanA!==null&&price<Math.min(ic[i].spanA,ic[i].spanB));
-    add("CCI 20",fmt(cc[i],2),cc[i]>50,cc[i]<-50);
-    add("OBV direction",ob[i]>ob[Math.max(0,i-5)]?"Rising":"Falling",ob[i]>ob[Math.max(0,i-5)],ob[i]<ob[Math.max(0,i-5)]);
-    add("ZigZag swing",zz===1?"Bullish swing":"Bearish swing",zz===1,zz===-1);
-    const up=checks.filter(x=>x.up).length,down=checks.filter(x=>x.down).length,total=checks.length,score=Math.round(Math.max(up,down)/total*100),side=up>down?"BUY":down>up?"SELL":"WAIT";
+    const checks=[],add=(name,val,up,down,group)=>checks.push({name,val,up:!!up,down:!!down,group});
+    const sma20=sma(c,20),sma50=sma(c,50),sma200=sma(c,200),e12=ema(c,12),e20=ema(c,20),e50=ema(c,50),r7=rsi(c,7),r21=rsi(c,21),wr=williamsR(h,l,c),roc12=roc(c),mom10=c.map((x,j)=>j>=10?x-c[j-10]:null),stoch=stochastic(h,l,c),mf=mfi(h,l,c,v),flow=cmf(h,l,c,v),ar=aroon(h,l),sar=psar(h,l),adl=adLine(h,l,c,v),pv=pivots(h,l,c),fib=fibLevels(h,l,c),kelMid=e20,donHi=Math.max(...h.slice(i-19,i+1)),donLo=Math.min(...l.slice(i-19,i+1)),force=c.map((x,j)=>j? (x-c[j-1])*v[j]:0);
+    const addTrend=(n,val,u,d)=>add(n,val,u,d,"Trend"),addMomentum=(n,val,u,d)=>add(n,val,u,d,"Momentum"),addVolume=(n,val,u,d)=>add(n,val,u,d,"Volume"),addVolatility=(n,val,u,d)=>add(n,val,u,d,"Volatility"),addPrice=(n,val,u,d)=>add(n,val,u,d,"Price Action");
+    addTrend("SMA 20 / 50",fmt(sma20[i])+" / "+fmt(sma50[i]),sma20[i]>sma50[i],sma20[i]<sma50[i]);
+    addTrend("SMA 50 / 200",fmt(sma50[i])+" / "+fmt(sma200[i]),sma50[i]>sma200[i],sma50[i]<sma200[i]);
+    addTrend("EMA 7 / 25",fmt(e7[i])+" / "+fmt(e25[i]),e7[i]>e25[i],e7[i]<e25[i]);
+    addTrend("EMA 25 / 99",fmt(e25[i])+" / "+fmt(e99[i]),e25[i]>e99[i],e25[i]<e99[i]);
+    addMomentum("RSI 7 / 14 / 21",r7[i].toFixed(1)+" / "+rr[i].toFixed(1)+" / "+r21[i].toFixed(1),(r7[i]>50&&rr[i]>50&&r21[i]>50),(r7[i]<50&&rr[i]<50&&r21[i]<50));
+    addMomentum("MACD 12/26/9",fmt(mc.hist[i]),mc.hist[i]>0,mc.hist[i]<0);
+    addMomentum("Stochastic",fmt(stoch[i],1),stoch[i]>50&&stoch[i]<85,stoch[i]<50&&stoch[i]>15);
+    addMomentum("Stochastic RSI",fmt(st.k[i],1),st.k[i]>st.d[i]&&st.k[i]<80,st.k[i]<st.d[i]&&st.k[i]>20);
+    addMomentum("CCI 20",fmt(cc[i],1),cc[i]>50,cc[i]<-50);
+    addMomentum("Williams %R",fmt(wr[i],1),wr[i]>-50,wr[i]<-50);
+    addMomentum("ROC 12",fmt(roc12[i],2)+"%",roc12[i]>0,roc12[i]<0);
+    addMomentum("Momentum 10",fmt(mom10[i]),mom10[i]>0,mom10[i]<0);
+    addTrend("ADX / DMI",fmt(dm.adx[i],1)+" · +DI "+fmt(dm.pdi[i],1)+" / -DI "+fmt(dm.mdi[i],1),dm.adx[i]>20&&dm.pdi[i]>dm.mdi[i],dm.adx[i]>20&&dm.mdi[i]>dm.pdi[i]);
+    addTrend("Aroon",ar[i]?fmt(ar[i].up,0)+" / "+fmt(ar[i].down,0):"N/A",ar[i]&&ar[i].up>ar[i].down,ar[i]&&ar[i].down>ar[i].up);
+    addTrend("Supertrend",su.dir[i]===1?"Bullish":"Bearish",su.dir[i]===1,su.dir[i]===-1);
+    addTrend("Ichimoku Cloud",ic[i].spanA!==null&&price>Math.max(ic[i].spanA,ic[i].spanB)?"Above cloud":ic[i].spanA!==null&&price<Math.min(ic[i].spanA,ic[i].spanB)?"Below cloud":"Inside / forming",ic[i].spanA!==null&&price>Math.max(ic[i].spanA,ic[i].spanB),ic[i].spanA!==null&&price<Math.min(ic[i].spanA,ic[i].spanB));
+    addTrend("Parabolic SAR",sar[i]?fmt(sar[i].value):"N/A",sar[i]&&sar[i].bull,sar[i]&&!sar[i].bull);
+    addVolume("Volume SMA 20",fmt(v[i],2)+" / "+fmt(volAvg[i],2),v[i]>volAvg[i]&&price>o[i],v[i]>volAvg[i]&&price<o[i]);
+    addVolume("OBV direction",ob[i]>ob[Math.max(0,i-5)]?"Rising":"Falling",ob[i]>ob[Math.max(0,i-5)],ob[i]<ob[Math.max(0,i-5)]);
+    addVolume("MFI 14",fmt(mf[i],1),mf[i]>50,mf[i]<50);
+    addVolume("Chaikin Money Flow",fmt(flow[i],3),flow[i]>0,flow[i]<0);
+    addVolume("Accumulation / Distribution",adl[i]>adl[Math.max(0,i-5)]?"Rising":"Falling",adl[i]>adl[Math.max(0,i-5)],adl[i]<adl[Math.max(0,i-5)]);
+    addVolume("Force Index",fmt(force[i]),force[i]>0,force[i]<0);
+    addVolatility("Bollinger Bands",price>bb.mid[i]?"Above mid":"Below mid",price>bb.mid[i],price<bb.mid[i]);
+    addVolatility("ATR 14",fmt(aa[i]),false,false);
+    addVolatility("Keltner Channels",price>kelMid[i]+1.5*aa[i]?"Above upper":price<kelMid[i]-1.5*aa[i]?"Below lower":"Inside",price>kelMid[i]+1.5*aa[i],price<kelMid[i]-1.5*aa[i]);
+    addVolatility("Donchian 20",price>(donHi+donLo)/2?"Upper half":"Lower half",price>(donHi+donLo)/2,price<(donHi+donLo)/2);
+    addPrice("VWAP",fmt(vw[i]),price>vw[i],price<vw[i]);
+    addPrice("ZigZag swing",zz===1?"Bullish swing":"Bearish swing",zz===1,zz===-1);
+    addPrice("Daily Pivot",fmt(pv.pp),price>pv.pp,price<pv.pp);
+    addPrice("Fibonacci 61.8%",fmt(fib.level),price>fib.level,price<fib.level);
+    const groups=["Trend","Momentum","Volume","Volatility","Price Action"],groupScores=groups.map(g=>{const z=checks.filter(x=>x.group===g&& (x.up||x.down));return{group:g,up:z.filter(x=>x.up).length,down:z.filter(x=>x.down).length,total:z.length}}),up=groupScores.filter(x=>x.up>x.down).length,down=groupScores.filter(x=>x.down>x.up).length,total=groupScores.length,score=Math.round(Math.max(up,down)/total*100),side=up>down?"BUY":down>up?"SELL":"WAIT";
     return {symbol,raw:closed,checks,up,down,total,score,side,price,atr:aa[i]||price*.005};
    }));
    results.push(...batch);
@@ -181,7 +210,7 @@ async function loadSignal(){
    if(candleSeries)candleSeries.setData(best.raw.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));
    $("livePrice").textContent=fmt(best.price);$("chartPair").textContent=best.symbol+" · 5m";$("updated").textContent="Updated "+new Date().toLocaleTimeString();$("chartStatus").textContent="Top qualifying BUY/SELL pair; live WebSocket updates active.";
    const entry=best.price,isBuy=best.side==="BUY",sl=entry+(isBuy?-1:1)*1.5*best.atr,tp1=entry+(isBuy?1:-1)*1.5*best.atr,tp2=entry+(isBuy?1:-1)*3*best.atr;
-   $("cards").innerHTML=`<div class="card"><div class="small">TOP ${best.side} SIGNAL · ${best.symbol} · ${futures()?(isBuy?"FUTURES LONG":"FUTURES SHORT"):(isBuy?"SPOT BUY":"SELL SIGNAL")}</div><div class="signal ${isBuy?"buy":"sell"}">${best.side} ${futures()?(isBuy?"· LONG":"· SHORT"):""}</div><div class="small">${isBuy?"Bullish":"Bearish"} indicator agreement: ${best.score}% (${isBuy?best.up:best.down}/${best.total})</div><div class="small">Highest-ranked qualifying directional signal among the top 200 eligible pairs.</div><div class="small">Indicator agreement is NOT win probability.</div></div><div class="card"><div class="small">ENTRY / STOP LOSS</div><div class="signal">${fmt(entry)}</div><div class="small">Stop loss: ${fmt(sl)}</div><div class="small">ATR(14): ${fmt(best.atr)}</div></div><div class="card"><div class="small">TAKE PROFIT TARGETS</div><div class="signal">${fmt(tp1)}</div><div class="small">TP1 (1R): ${fmt(tp1)}</div><div class="small">TP2 (2R): ${fmt(tp2)}</div></div>`;
+   $("cards").innerHTML=`<div class="card"><div class="small">TOP ${best.side} SIGNAL · ${best.symbol} · ${futures()?(isBuy?"FUTURES LONG":"FUTURES SHORT"):(isBuy?"SPOT BUY":"SELL SIGNAL")}</div><div class="signal ${isBuy?"buy":"sell"}">${best.side} ${futures()?(isBuy?"· LONG":"· SHORT"):""}</div><div class="small">${isBuy?"Bullish":"Bearish"} indicator agreement: ${best.score}% (${isBuy?best.up:best.down}/${best.total} groups)</div><div class="small">Highest-ranked qualifying directional signal among the top 200 eligible pairs.</div><div class="small">Indicator agreement is NOT win probability.</div></div><div class="card"><div class="small">ENTRY / STOP LOSS</div><div class="signal">${fmt(entry)}</div><div class="small">Stop loss: ${fmt(sl)}</div><div class="small">ATR(14): ${fmt(best.atr)}</div></div><div class="card"><div class="small">TAKE PROFIT TARGETS</div><div class="signal">${fmt(tp1)}</div><div class="small">TP1 (1R): ${fmt(tp1)}</div><div class="small">TP2 (2R): ${fmt(tp2)}</div></div>`;
    renderIndicators(best.checks.map(x=>[x.name,x.val,x.up?"Bullish":x.down?"Bearish":"Neutral"]));
    addHistory(best.symbol+" 5m "+best.side+(futures()?(isBuy?" LONG":" SHORT"):"")+" · "+best.score+"% "+(isBuy?"bullish":"bearish")+" alignment");
    setStatus("Top "+best.side+" signal: "+best.symbol+" · "+best.score+"% agreement","ok");
