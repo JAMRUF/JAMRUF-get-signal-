@@ -171,11 +171,11 @@ async function loadSignal(){
   const rejected=results.filter(x=>x.status==="rejected").length;
   const ranked=results.filter(x=>x.status==="fulfilled").map(x=>x.value).sort((a,b)=>b.score-a.score||b.up-a.up);
   if(rejected>0){$("cards").innerHTML=`<div class="card"><div class="small">200-PAIR SCAN</div><div class="signal neutral">SCAN INCOMPLETE</div><div class="small">${rejected} pair(s) could not be checked. No signal is published unless all 200 pairs are successfully scanned.</div></div>`;$("ind").innerHTML="<tr><td colspan=\"3\">Scan incomplete; retry after market data is available.</td></tr>";setStatus("Scan incomplete: "+rejected+" of 200 pairs unavailable. No signal published.","bad");await updateFuturesExtras();return;}
-  const best=ranked.find(x=>x.score>=95&&x.side==="BUY");
+  const best=ranked.find(x=>x.score>=90&&x.side==="BUY");
   if(!best){
-   $("cards").innerHTML='<div class="card"><div class="small">TOP BUY-ONLY SIGNAL · 200 PAIRS · 5m</div><div class="signal neutral">NO QUALIFIED BUY</div><div class="small">No pair reached 95% bullish indicator agreement. SELL/SHORT signals are disabled and will never be shown.</div></div>';
+   $("cards").innerHTML='<div class="card"><div class="small">TOP BUY-ONLY SIGNAL · 200 PAIRS · 5m</div><div class="signal neutral">NO QUALIFIED BUY</div><div class="small">No pair reached 90% bullish indicator agreement. SELL/SHORT signals are disabled and will never be shown.</div></div>';
    $("ind").innerHTML='<tr><td colspan="3">No qualifying BUY signal.</td></tr>';
-   setStatus("Scan complete: no BUY signal reached 95% bullish agreement","bad");
+   setStatus("Scan complete: no BUY signal reached 90% bullish agreement","bad");
   }else{
    $("symbol").value=best.symbol;connectSocket();
    if(candleSeries)candleSeries.setData(best.raw.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));
