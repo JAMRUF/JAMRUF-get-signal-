@@ -170,7 +170,7 @@ async function loadSignal(){
   }
   const rejected=results.filter(x=>x.status==="rejected").length;
   const ranked=results.filter(x=>x.status==="fulfilled").map(x=>x.value).sort((a,b)=>b.score-a.score||b.up-a.up);
-  if(rejected>0){$("cards").innerHTML=`<div class="card"><div class="small">200-PAIR SCAN</div><div class="signal neutral">SCAN INCOMPLETE</div><div class="small">${rejected} pair(s) could not be checked. No signal is published unless all 20 pairs are successfully scanned.</div></div>`;$("ind").innerHTML="<tr><td colspan=\"3\">Scan incomplete; retry after market data is available.</td></tr>";setStatus("Scan incomplete: "+rejected+" of 20 pairs unavailable. No signal published.","bad");await updateFuturesExtras();return;}
+  if(rejected>0){$("cards").innerHTML=`<div class="card"><div class="small">200-PAIR SCAN</div><div class="signal neutral">SCAN INCOMPLETE</div><div class="small">${rejected} pair(s) could not be checked. No signal is published unless all 200 pairs are successfully scanned.</div></div>`;$("ind").innerHTML="<tr><td colspan=\"3\">Scan incomplete; retry after market data is available.</td></tr>";setStatus("Scan incomplete: "+rejected+" of 200 pairs unavailable. No signal published.","bad");await updateFuturesExtras();return;}
   const best=ranked.find(x=>x.score>=90&&(x.side==="BUY"||x.side==="SELL"));
   if(!best){
    $("cards").innerHTML='<div class="card"><div class="small">TOP SIGNAL · 200 PAIRS · 5m</div><div class="signal neutral">NO QUALIFIED BUY / SELL</div><div class="small">No pair reached 90% bullish (BUY) or bearish (SELL) indicator agreement.</div></div>';
