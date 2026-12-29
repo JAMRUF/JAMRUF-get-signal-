@@ -29,6 +29,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div id="authMessage" class="auth-message">Backend setup required before accounts can be created.</div><button id="logoutBtn" class="mutebtn hidden" style="margin-top:10px">LOG OUT</button>
 </section>
 
+<div id="appContent" class="hidden">
 <section class="panel section"><div class="section-title">Customer Support</div><div class="supportlinks"><a href="mailto:mohamedjamees89@gmail.com?subject=JAMRUF%20CRYPTO%20Support">✉ mohamedjamees89@gmail.com</a><a href="https://wa.me/94784572777" target="_blank" rel="noopener">WhatsApp: +94 78 457 2777</a></div></section>
 
 <h1>Trading signals at a glance.</h1><p class="sub">Binance Spot &amp; USDT-M Futures · Live market data · 5-minute timeframe only</p>
@@ -60,6 +61,8 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <section class="panel section"><div class="section-title">Risk disclaimer</div><p class="note">JAMRUF GET SIGNAL provides technical market information for educational purposes only, not financial advice. Indicator alignment is not a probability of winning and does not guarantee profits or any success rate. Crypto trading involves substantial risk. Futures leverage magnifies losses and may cause liquidation. Verify prices, fees, funding, liquidity and signals independently. This page uses Binance public market data only and does not place trades or access exchange accounts.</p></section>
 <div class="footer">JAMRUF · CRYPTO GET SIGNAL</div></main>
 
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /*
@@ -79,7 +82,7 @@ const SUPABASE_URL="https://dchwpuehtlogkyoaahuj.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_xii5Sur-ZpxouSM_sqRE6A_o4HZbhXS";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
-let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[],scanInProgress=false;
+let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[],scanInProgress=false,currentUser=null,appStarted=false;
 const fmt=(n,d=8)=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))?Number(n).toLocaleString(undefined,{maximumFractionDigits:d}):"—";
 const futures=()=> $("market").value==="futures";
 const apiBase=()=>futures()?"https://fapi.binance.com":"https://api.binance.com";
@@ -149,7 +152,7 @@ async function loadUniverse(){
  return coinUniverse;
 }
 async function loadSignal(){
- if(scanInProgress)return;scanInProgress=true;
+ if(!currentUser||scanInProgress)return;scanInProgress=true;
  const button=$("go");button.disabled=true;button.textContent="SCANNING TOP 200 COINS…";setStatus("Preparing top 200 Binance USDT pairs for BUY + SELL scan…");
  try{
   const symbols=await loadUniverse();
@@ -228,7 +231,15 @@ function marketChanged(){ $("futuresOptions").classList.toggle("hidden",!futures
 function authMode(signup){$("signupForm").classList.toggle("hidden",!signup);$("loginForm").classList.toggle("hidden",signup);$("showSignup").classList.toggle("active",signup);$("showSignup").classList.toggle("mutebtn",!signup);$("showLogin").classList.toggle("active",!signup);$("showLogin").classList.toggle("mutebtn",signup)}
 async function api(path,options={}){throw Error("Legacy custom API disabled; use Supabase Auth.");}
 function authHeaders(){return {}}
-function updateAuthUI(user=null){const logged=!!user;$("logoutBtn").classList.toggle("hidden",!logged);$("authMessage").textContent=logged?"Logged in as "+(user.email||"member")+". Supabase session is active.":"Log in to view your own private winning trades."}
+function updateAuthUI(user=null){
+ currentUser=user||null;
+ const logged=!!currentUser;
+ $("appContent").classList.toggle("hidden",!logged);
+ $("logoutBtn").classList.toggle("hidden",!logged);
+ $("authMessage").textContent=logged?"Logged in as "+(currentUser.email||"member")+". Welcome to JAMRUF GET SIGNAL.":"Please log in or create an account to access trading signals.";
+ if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();setInterval(()=>{if(currentUser)loadPublicStats()},60000)}
+ if(!logged){appStarted=false;clearInterval(refreshTimer);clearTimeout(reconnectTimer);if(ws){ws.onclose=null;ws.close();ws=null}}
+}
 async function loadPublicStats(){$("totalMembers").textContent="—";$("allTrades").textContent="—";$("allWinRate").textContent="—"}
 async function loadPrivateStats(){const {data:{session}}=await supabaseClient.auth.getSession();if(!session){$("myTrades").textContent="—";$("myWinRate").textContent="—";$("myWins").innerHTML='<tr><td colspan="6">Log in to view your own private winning trades.</td></tr>';return}$("myTrades").textContent="—";$("myWinRate").textContent="—";$("myWins").innerHTML='<tr><td colspan="6">Account authenticated. Private trade statistics will be connected separately.</td></tr>'}
 async function checkBackendHealth(){const {data:{session}}=await supabaseClient.auth.getSession();if(!session)return;try{const r=await fetch(SUPABASE_URL+"/functions/v1/binance-futures-engine?action=health",{headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+session.access_token}});const d=await r.json();$("authMessage").textContent=d.ok?"Login successful. Backend authentication passed; Binance orders remain disabled.":"Login successful. Backend returned a health-check warning."}catch(e){$("authMessage").textContent="Login successful. Backend health check unavailable."}}
@@ -236,9 +247,10 @@ function authMode(signup){$("signupForm").classList.toggle("hidden",!signup);$("
 $("showLogin").onclick=()=>authMode(false);$("showSignup").onclick=()=>authMode(true);
 $("signupForm").onsubmit=async e=>{e.preventDefault();if($("signupPassword").value!==$("signupConfirm").value){$("authMessage").textContent="Passwords do not match.";return}try{const {data,error}=await supabaseClient.auth.signUp({email:$("signupEmail").value,password:$("signupPassword").value,options:{data:{full_name:$("signupName").value}}});if(error)throw error;if(data.session){updateAuthUI(data.user);await loadPrivateStats();await checkBackendHealth()}else{$("authMessage").textContent="Account created. Check your email to confirm, then log in."}}catch(err){$("authMessage").textContent=err.message||"Sign up failed."}};
 $("loginForm").onsubmit=async e=>{e.preventDefault();try{const {data,error}=await supabaseClient.auth.signInWithPassword({email:$("loginEmail").value,password:$("loginPassword").value});if(error)throw error;updateAuthUI(data.user);await loadPrivateStats();await checkBackendHealth()}catch(err){$("authMessage").textContent=err.message||"Login failed."}};
-$("logoutBtn").onclick=async()=>{await supabaseClient.auth.signOut();updateAuthUI(null);await loadPrivateStats()};
-supabaseClient.auth.onAuthStateChange((_event,session)=>updateAuthUI(session?.user||null));
+$("logoutBtn").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){$("authMessage").textContent=error.message;return}updateAuthUI(null)};
+supabaseClient.auth.onAuthStateChange((_event,session)=>{updateAuthUI(session?.user||null)});
 $("paymentEmail").onclick=()=>{const email=$("registeredEmail").value,hash=$("txHash").value;if(!email||!hash){alert("Enter your registered email and transaction hash.");return}const body="Registered email: "+email+"\nNetwork: USDT BEP20\nTransaction hash: "+hash+"\nPlease review my subscription payment.";location.href="mailto:mohamedjamees89@gmail.com?subject="+encodeURIComponent("JAMRUF subscription payment confirmation")+"&body="+encodeURIComponent(body)};
 $("go").onclick=loadSignal;$("market").onchange=marketChanged;$("symbol").onchange=()=>{connectSocket();loadSignal()};$("tf").onchange=()=>{connectSocket();loadSignal()};$("interval").onchange=restartRefresh;
-initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();supabaseClient.auth.getUser().then(({data})=>updateAuthUI(data.user||null));setInterval(loadPublicStats,60000);
+updateAuthUI(null);
+supabaseClient.auth.getUser().then(({data,error})=>updateAuthUI(error?null:(data.user||null))).catch(()=>updateAuthUI(null));
 </script></body></html>
