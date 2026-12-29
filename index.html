@@ -26,11 +26,11 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div class="auth-tabs"><button type="button" id="showLogin">EMAIL LOGIN</button><button type="button" id="showSignup" class="mutebtn">EMAIL SIGN UP</button></div>
 <form id="loginForm"><div class="formgrid"><div><label>EMAIL ADDRESS</label><input id="loginEmail" type="email" required autocomplete="email"></div><div><label>PASSWORD</label><input id="loginPassword" type="password" required autocomplete="current-password"></div></div><button style="margin-top:12px">LOGIN</button></form>
 <form id="signupForm" class="hidden"><div class="formgrid"><div><label>YOUR NAME</label><input id="signupName" required autocomplete="name"></div><div><label>EMAIL ADDRESS</label><input id="signupEmail" type="email" required autocomplete="email"></div><div><label>CREATE PASSWORD (MIN 8 CHARACTERS)</label><input id="signupPassword" type="password" minlength="8" required autocomplete="new-password"></div><div><label>CONFIRM PASSWORD</label><input id="signupConfirm" type="password" minlength="8" required autocomplete="new-password"></div></div><button class="greenbtn" style="margin-top:12px">CREATE ACCOUNT</button></form>
-<div id="authMessage" class="auth-message">Backend setup required before accounts can be created.</div><button id="logoutBtn" class="mutebtn hidden" style="margin-top:10px">LOG OUT</button>
+<div id="authMessage" class="auth-message">Backend setup required before accounts can be created.</div>
 </section>
 
 <div id="appContent" class="hidden" hidden aria-hidden="true" inert>
-<section class="panel section"><div class="section-title">Customer Support</div><div class="supportlinks"><a href="mailto:mohamedjamees89@gmail.com?subject=JAMRUF%20CRYPTO%20Support">✉ mohamedjamees89@gmail.com</a><a href="https://wa.me/94784572777" target="_blank" rel="noopener">WhatsApp: +94 78 457 2777</a></div></section>
+
 
 <h1>Trading signals at a glance.</h1><p class="sub">Binance Spot &amp; USDT-M Futures · Live market data · 5-minute timeframe only</p>
 <section class="panel controls">
@@ -59,7 +59,9 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 
 <section class="panel section"><div class="section-title">Subscription &amp; payment</div><div class="two"><div><span class="badge">7-DAY FREE TRIAL</span><h2>USD 10 / month</h2><p class="small">After the 7-day trial, an active subscription is required for subscriber-only features.</p><p><b>Payment network:</b> USDT · BEP20 (BNB Smart Chain)</p><p class="small">The site owner must configure and verify the correct payment wallet address before accepting payments.</p></div><div><label>REGISTERED EMAIL</label><input id="registeredEmail" type="email" placeholder="Your account email"><label style="margin-top:10px">PAYMENT TRANSACTION HASH</label><input id="txHash" placeholder="Paste BEP20 transaction hash"><button id="paymentEmail" class="greenbtn" style="margin-top:10px">PREPARE PAYMENT CONFIRMATION EMAIL</button><p class="small">Opens an email for manual review. This does not automatically verify payment or activate a subscription.</p></div></div></section>
 <section class="panel section"><div class="section-title">Risk disclaimer</div><p class="note">JAMRUF GET SIGNAL provides technical market information for educational purposes only, not financial advice. Indicator alignment is not a probability of winning and does not guarantee profits or any success rate. Crypto trading involves substantial risk. Futures leverage magnifies losses and may cause liquidation. Verify prices, fees, funding, liquidity and signals independently. This page uses Binance public market data only and does not place trades or access exchange accounts.</p></section>
-<div class="footer">JAMRUF · CRYPTO GET SIGNAL</div></main>
+<section class="panel section"><div class="section-title">Customer Support</div><div class="supportlinks"><a href="mailto:mohamedjamees89@gmail.com?subject=JAMRUF%20CRYPTO%20Support">✉ mohamedjamees89@gmail.com</a><a href="https://wa.me/94784572777" target="_blank" rel="noopener">WhatsApp: +94 78 457 2777</a></div></section>
+ <button id="logoutBtn" class="mutebtn" style="margin-top:10px;width:100%">LOG OUT</button>
+ <div class="footer">JAMRUF · CRYPTO GET SIGNAL</div></main>
 
 </div>
 
