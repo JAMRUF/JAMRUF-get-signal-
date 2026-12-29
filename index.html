@@ -57,7 +57,8 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div class="stat"><span class="small">YOUR WIN RATE</span><strong id="myWinRate">—</strong></div></div>
 <div class="section"><div class="section-title">Your winning trades</div><div class="tablewrap"><table><thead><tr><th>Market</th><th>Pair</th><th>Direction</th><th>Entry</th><th>Exit</th><th>Result</th></tr></thead><tbody id="myWins"><tr><td colspan="6">Log in to view your own winning trades.</td></tr></tbody></table></div></div></section>
 
-<section class="panel section" id="subscriptionPanel"><div class="section-title">Subscription &amp; payment</div><div class="two"><div><span class="badge">7-DAY FREE TRIAL</span><h2>USD 10 / month</h2><p class="small">After the 7-day trial, an active subscription is required for subscriber-only features.</p><p><b>Payment network:</b> USDT · BEP20 (BNB Smart Chain)</p><p class="small">The site owner must configure and verify the correct payment wallet address before accepting payments.</p></div><div><label>REGISTERED EMAIL</label><input id="registeredEmail" type="email" placeholder="Your account email"><label style="margin-top:10px">PAYMENT TRANSACTION HASH</label><input id="txHash" placeholder="Paste BEP20 transaction hash"><button id="paymentEmail" class="greenbtn" style="margin-top:10px">PREPARE PAYMENT CONFIRMATION EMAIL</button><p class="small">Opens an email for manual review. This does not automatically verify payment or activate a subscription.</p></div></div></section>
+<section class="panel section" id="subscriptionPanel"><div class="section-title">Subscription &amp; payment</div><div class="two"><div><span class="badge">7-DAY FREE TRIAL</span><h2>USD 10 / month</h2><p class="small">After the 7-day trial, an active subscription is required for subscriber-only features.</p><p><b>Payment network:</b> USDT · BEP20 (BNB Smart Chain)</p><p class="small">Submit your BEP20 transaction hash. An administrator will verify the transfer before activating your subscription.</p></div><div><label>PAYMENT TRANSACTION HASH</label><input id="txHash" autocomplete="off" placeholder="0x + 64 hexadecimal characters"><button id="paymentSubmit" class="greenbtn" style="margin-top:10px">SUBMIT PAYMENT FOR REVIEW</button><p id="paymentMessage" class="small" role="status">Confirmation will be emailed to your registered account email after admin approval.</p></div></div></section>
+<section class="panel section hidden" id="adminPaymentPanel" hidden><div class="section-title">Admin · Payment approvals</div><div class="head"><p class="small">Review each transfer before approving. Approval activates 30 days of access and emails the customer's registered address.</p><button id="refreshPayments" type="button" class="mutebtn" style="width:auto">REFRESH</button></div><div id="adminPaymentMessage" class="small" role="status"></div><div id="pendingPayments" class="small">Loading payment submissions…</div></section>
 <section class="panel section"><div class="section-title">Risk disclaimer</div><p class="note">JAMRUF GET SIGNAL provides technical market information for educational purposes only, not financial advice. Indicator alignment is not a probability of winning and does not guarantee profits or any success rate. Crypto trading involves substantial risk. Futures leverage magnifies losses and may cause liquidation. Verify prices, fees, funding, liquidity and signals independently. This page uses Binance public market data only and does not place trades or access exchange accounts.</p></section>
 <section class="panel section"><div class="section-title">Customer Support</div><div class="supportlinks"><a href="mailto:mohamedjamees89@gmail.com?subject=JAMRUF%20CRYPTO%20Support">✉ mohamedjamees89@gmail.com</a><a href="https://wa.me/94784572777" target="_blank" rel="noopener">WhatsApp: +94 78 457 2777</a></div></section>
  <button id="logoutBtn" class="mutebtn" style="margin-top:10px;width:100%">LOG OUT</button>
@@ -84,7 +85,7 @@ const SUPABASE_URL="https://dchwpuehtlogkyoaahuj.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_xii5Sur-ZpxouSM_sqRE6A_o4HZbhXS";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
-let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[],scanInProgress=false,currentUser=null,appStarted=false,subscriptionCheckSeq=0,lastSubscriptionNotice="",subscriptionExpiryTimer=null;
+let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[],scanInProgress=false,currentUser=null,appStarted=false,subscriptionCheckSeq=0,lastSubscriptionNotice="",subscriptionExpiryTimer=null,adminPaymentCheckSeq=0;
 const fmt=(n,d=8)=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))?Number(n).toLocaleString(undefined,{maximumFractionDigits:d}):"—";
 const futures=()=> $("market").value==="futures";
 const apiBase=()=>futures()?"https://fapi.binance.com":"https://api.binance.com";
@@ -246,7 +247,7 @@ function updateAuthUI(user=null){
  protectedContent.classList.toggle("hidden",!logged);
  $("logoutBtn").classList.toggle("hidden",!logged);
  $("authMessage").textContent=logged?"Logged in as "+(currentUser.email||"member")+". Welcome to JAMRUF GET SIGNAL.":"Please log in or create an account to access trading signals.";
- if(logged)refreshSubscriptionUI(currentUser);else{subscriptionCheckSeq++;lastSubscriptionNotice="";clearTimeout(subscriptionExpiryTimer);subscriptionExpiryTimer=null;$("subscriptionPanel").classList.remove("hidden");$("subscriptionPanel").hidden=false;}
+ if(logged){refreshSubscriptionUI(currentUser);refreshAdminPaymentPanel(currentUser)}else{subscriptionCheckSeq++;adminPaymentCheckSeq++;lastSubscriptionNotice="";clearTimeout(subscriptionExpiryTimer);subscriptionExpiryTimer=null;$("subscriptionPanel").classList.remove("hidden");$("subscriptionPanel").hidden=false;$("adminPaymentPanel").classList.add("hidden");$("adminPaymentPanel").hidden=true;}
  if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();setInterval(()=>{if(currentUser)loadPublicStats()},60000)}
  if(!logged){appStarted=false;clearInterval(refreshTimer);clearTimeout(reconnectTimer);if(ws){ws.onclose=null;ws.close();ws=null}}
 }
@@ -291,7 +292,52 @@ $("signupForm").onsubmit=async e=>{e.preventDefault();if($("signupPassword").val
 $("loginForm").onsubmit=async e=>{e.preventDefault();try{const {data,error}=await supabaseClient.auth.signInWithPassword({email:$("loginEmail").value,password:$("loginPassword").value});if(error)throw error;updateAuthUI(data.user);await loadPrivateStats();await checkBackendHealth()}catch(err){$("authMessage").textContent=err.message||"Login failed."}};
 $("logoutBtn").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){$("authMessage").textContent=error.message;return}updateAuthUI(null)};
 supabaseClient.auth.onAuthStateChange((_event,session)=>{updateAuthUI(session?.user||null)});
-$("paymentEmail").onclick=()=>{const email=$("registeredEmail").value,hash=$("txHash").value;if(!email||!hash){alert("Enter your registered email and transaction hash.");return}const body="Registered email: "+email+"\nNetwork: USDT BEP20\nTransaction hash: "+hash+"\nPlease review my subscription payment.";location.href="mailto:mohamedjamees89@gmail.com?subject="+encodeURIComponent("JAMRUF subscription payment confirmation")+"&body="+encodeURIComponent(body)};
+async function submitPayment(){
+ const txHash=$("txHash").value.trim();
+ if(!/^0x[a-fA-F0-9]{64}$/.test(txHash)){$("paymentMessage").textContent="Enter a valid BEP20 transaction hash (0x followed by 64 hexadecimal characters).";return}
+ $("paymentSubmit").disabled=true;$("paymentMessage").textContent="Submitting payment for administrator review…";
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("payment-manager",{body:{action:"submit",tx_hash:txHash}});
+  if(error)throw error;if(!data?.ok)throw new Error(data?.error||"Payment submission failed.");
+  $("txHash").value="";$("paymentMessage").textContent="Payment submitted successfully (reference #"+data.payment.id+"). Please wait for admin review. A confirmation email will be sent after approval.";
+ }catch(err){$("paymentMessage").textContent=err.message||"Could not submit payment. Please try again."}
+ finally{$("paymentSubmit").disabled=false}
+}
+async function loadPendingPayments(){
+ if(!currentUser)return;
+ $("pendingPayments").textContent="Loading payment submissions…";
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("payment-manager",{body:{action:"list_pending"}});
+  if(error)throw error;if(!data?.ok)throw new Error(data?.error||"Could not load payments.");
+  if(!data.payments.length){$("pendingPayments").textContent="No pending payment submissions.";return}
+  $("pendingPayments").innerHTML='<div class="tablewrap"><table><thead><tr><th>Customer</th><th>Email</th><th>Network</th><th>Transaction hash</th><th>Submitted</th><th>Action</th></tr></thead><tbody>'+data.payments.map(p=>'<tr><td>'+escapeHTML(p.full_name||"Member")+'</td><td>'+escapeHTML(p.email||"Unavailable")+'</td><td>'+escapeHTML(p.network)+'</td><td style="max-width:170px;overflow-wrap:anywhere">'+escapeHTML(p.tx_hash)+'</td><td>'+escapeHTML(new Date(p.submitted_at).toLocaleString())+'</td><td><button type="button" class="approvePayment greenbtn" data-payment-id="'+Number(p.id)+'">APPROVE</button></td></tr>').join("")+'</tbody></table></div>';
+  $("pendingPayments").querySelectorAll(".approvePayment").forEach(btn=>btn.onclick=()=>approvePayment(Number(btn.dataset.paymentId)));
+ }catch(err){$("pendingPayments").textContent=err.message||"Could not load payments."}
+}
+async function approvePayment(paymentId){
+ if(!confirm("Approve payment #"+paymentId+"? This activates 30 days of access and sends a confirmation email."))return;
+ $("adminPaymentMessage").textContent="Approving payment…";
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("payment-manager",{body:{action:"approve",payment_id:paymentId}});
+  if(error)throw error;if(!data?.ok)throw new Error(data?.error||"Approval failed.");
+  $("adminPaymentMessage").textContent=data.already_sent?"This payment was already approved and its email was sent.":"Payment approved. Confirmation email sent to "+data.recipient+".";
+  await loadPendingPayments();
+ }catch(err){$("adminPaymentMessage").textContent=err.message||"Approval failed. Check email settings and retry."}
+}
+async function refreshAdminPaymentPanel(user){
+ const seq=++adminPaymentCheckSeq,panel=$("adminPaymentPanel");
+ panel.hidden=true;panel.classList.add("hidden");
+ if(!user)return;
+ try{
+  const {data,error}=await supabaseClient.from("profiles").select("role").eq("id",user.id).maybeSingle();
+  if(seq!==adminPaymentCheckSeq||!currentUser||currentUser.id!==user.id)return;
+  if(error||data?.role!=="admin")return;
+  panel.hidden=false;panel.classList.remove("hidden");await loadPendingPayments();
+ }catch(err){console.error("Admin payment access check failed:",err)}
+}
+function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("paymentSubmit").onclick=submitPayment;
+$("refreshPayments").onclick=loadPendingPayments;
 $("go").onclick=loadSignal;$("market").onchange=marketChanged;$("symbol").onchange=()=>{connectSocket();loadSignal()};$("tf").onchange=()=>{connectSocket();loadSignal()};$("interval").onchange=restartRefresh;
 updateAuthUI(null);
 supabaseClient.auth.getUser().then(({data,error})=>updateAuthUI(error?null:(data.user||null))).catch(()=>updateAuthUI(null));
