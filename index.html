@@ -236,6 +236,9 @@ function authHeaders(){return {}}
 function updateAuthUI(user=null){
  currentUser=user||null;
  const logged=!!currentUser;
+ const authPanel=$("authPanel");
+ authPanel.hidden=logged;
+ authPanel.classList.toggle("hidden",logged);
  const protectedContent=$("appContent");
  protectedContent.hidden=!logged;
  protectedContent.setAttribute("aria-hidden",String(!logged));
