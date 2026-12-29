@@ -84,7 +84,7 @@ const SUPABASE_URL="https://dchwpuehtlogkyoaahuj.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_xii5Sur-ZpxouSM_sqRE6A_o4HZbhXS";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
-let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[],scanInProgress=false,currentUser=null,appStarted=false,subscriptionCheckSeq=0,lastSubscriptionNotice="";
+let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[],scanInProgress=false,currentUser=null,appStarted=false,subscriptionCheckSeq=0,lastSubscriptionNotice="",subscriptionExpiryTimer=null;
 const fmt=(n,d=8)=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))?Number(n).toLocaleString(undefined,{maximumFractionDigits:d}):"—";
 const futures=()=> $("market").value==="futures";
 const apiBase=()=>futures()?"https://fapi.binance.com":"https://api.binance.com";
@@ -246,12 +246,13 @@ function updateAuthUI(user=null){
  protectedContent.classList.toggle("hidden",!logged);
  $("logoutBtn").classList.toggle("hidden",!logged);
  $("authMessage").textContent=logged?"Logged in as "+(currentUser.email||"member")+". Welcome to JAMRUF GET SIGNAL.":"Please log in or create an account to access trading signals.";
- if(logged)refreshSubscriptionUI(currentUser);else{subscriptionCheckSeq++;lastSubscriptionNotice="";$("subscriptionPanel").classList.remove("hidden");$("subscriptionPanel").hidden=false;}
+ if(logged)refreshSubscriptionUI(currentUser);else{subscriptionCheckSeq++;lastSubscriptionNotice="";clearTimeout(subscriptionExpiryTimer);subscriptionExpiryTimer=null;$("subscriptionPanel").classList.remove("hidden");$("subscriptionPanel").hidden=false;}
  if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();setInterval(()=>{if(currentUser)loadPublicStats()},60000)}
  if(!logged){appStarted=false;clearInterval(refreshTimer);clearTimeout(reconnectTimer);if(ws){ws.onclose=null;ws.close();ws=null}}
 }
 async function refreshSubscriptionUI(user){
  const checkId=++subscriptionCheckSeq;
+ clearTimeout(subscriptionExpiryTimer);subscriptionExpiryTimer=null;
  const panel=$("subscriptionPanel");
  panel.hidden=false;panel.classList.remove("hidden");
  try{
@@ -263,7 +264,11 @@ async function refreshSubscriptionUI(user){
   const expiry=data.expires_at?new Date(data.expires_at).getTime():null;
   const trialEnd=data.trial_ends_at?new Date(data.trial_ends_at).getTime():null;
   const paidActive=data.status==="active"&&Number.isFinite(expiry)&&expiry>now;
-  if(paidActive){panel.hidden=true;panel.classList.add("hidden");lastSubscriptionNotice="";return;}
+  if(paidActive){
+   panel.hidden=true;panel.classList.add("hidden");lastSubscriptionNotice="";
+   subscriptionExpiryTimer=setTimeout(()=>refreshSubscriptionUI(user),Math.min(Math.max(0,expiry-Date.now()),2147480000));
+   return;
+  }
   const paidExpired=data.status==="expired"||(data.status==="active"&&Number.isFinite(expiry)&&expiry<=now);
   const trialExpired=data.status==="trial"&&Number.isFinite(trialEnd)&&trialEnd<=now;
   if(paidExpired||trialExpired){
