@@ -117,8 +117,8 @@ function applyLanguage(lang){
   if(!originalTextNodes.has(node))originalTextNodes.set(node,node.nodeValue);
   const original=originalTextNodes.get(node);
   const key=original.trim();
-  if(dict[key])node.nodeValue=original.replace(key,dict[key]);
-  else node.nodeValue=original;
+  const translated=dict[key]?original.replace(key,dict[key]):original;
+  if(node.nodeValue!==translated)node.nodeValue=translated;
  }
  document.querySelectorAll("input[placeholder],button[title],input[aria-label],select[aria-label]").forEach(el=>{
   ["placeholder","title","aria-label"].forEach(attr=>{
