@@ -10,7 +10,7 @@
 .top,.head,.status{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.brand{font-size:23px;font-weight:900}.brand span{color:var(--blue)}h1{font-size:clamp(27px,5vw,42px);margin:26px 0 4px}.sub,.small,.muted,.note{color:var(--muted)}.sub{margin:0 0 20px}
 .panel,.card{background:linear-gradient(145deg,#12243a,#0d1929);border:1px solid var(--line);border-radius:15px;padding:15px}.section{margin-top:14px}.section-title{font-weight:800;margin-bottom:9px}label{display:block;color:var(--muted);font-size:12px;margin:0 0 7px}
 select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;background:#091729;color:#edf4ff;border:1px solid #314966;font:inherit}button{background:#1d568e;border-color:#367cbd;font-weight:750;cursor:pointer}button:disabled{opacity:.6}.greenbtn{background:#176b54;border-color:#2b9b7b}.mutebtn{background:#25364b;border-color:#40536c}
-.controls{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr auto;gap:10px}.formgrid,.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.auth-tabs{display:flex;gap:8px;margin:10px 0}.auth-tabs button{flex:1}.hidden{display:none}.auth-message{font-size:12px;color:var(--amber);margin-top:9px}
+.controls{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr auto;gap:10px}.formgrid,.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.auth-tabs{display:flex;gap:8px;margin:10px 0}.auth-tabs button{flex:1}.hidden{display:none!important}[hidden]{display:none!important}.auth-message{font-size:12px;color:var(--amber);margin-top:9px}
 .supportlinks{display:flex;gap:10px;flex-wrap:wrap}.supportlinks a{color:#9ccaff;text-decoration:none;border:1px solid #40536c;border-radius:9px;padding:10px;background:#14243a}.badge{display:inline-block;border:1px solid #40536c;border-radius:20px;padding:4px 8px;font-size:11px}
 .status{justify-content:flex-start;margin:13px 2px 17px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--amber)}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}.chart-price{font-size:18px;font-weight:800;color:var(--green)}#liveChart{height:350px;width:100%}.chart-foot,.small{font-size:12px;line-height:1.5}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}.card{background:#0d1b2c;min-width:0}.signal{font-size:26px;font-weight:900;margin:14px 0 4px}.buy{color:var(--green)}.sell{color:var(--red)}.neutral{color:var(--amber)}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.metric,.stat{background:#14243a;border-radius:9px;padding:10px;min-width:0}.metric b{display:block;margin-top:4px;overflow-wrap:anywhere}
@@ -29,7 +29,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div id="authMessage" class="auth-message">Backend setup required before accounts can be created.</div><button id="logoutBtn" class="mutebtn hidden" style="margin-top:10px">LOG OUT</button>
 </section>
 
-<div id="appContent" class="hidden">
+<div id="appContent" class="hidden" hidden aria-hidden="true" inert>
 <section class="panel section"><div class="section-title">Customer Support</div><div class="supportlinks"><a href="mailto:mohamedjamees89@gmail.com?subject=JAMRUF%20CRYPTO%20Support">✉ mohamedjamees89@gmail.com</a><a href="https://wa.me/94784572777" target="_blank" rel="noopener">WhatsApp: +94 78 457 2777</a></div></section>
 
 <h1>Trading signals at a glance.</h1><p class="sub">Binance Spot &amp; USDT-M Futures · Live market data · 5-minute timeframe only</p>
@@ -234,7 +234,11 @@ function authHeaders(){return {}}
 function updateAuthUI(user=null){
  currentUser=user||null;
  const logged=!!currentUser;
- $("appContent").classList.toggle("hidden",!logged);
+ const protectedContent=$("appContent");
+ protectedContent.hidden=!logged;
+ protectedContent.setAttribute("aria-hidden",String(!logged));
+ if(logged)protectedContent.removeAttribute("inert");else protectedContent.setAttribute("inert","");
+ protectedContent.classList.toggle("hidden",!logged);
  $("logoutBtn").classList.toggle("hidden",!logged);
  $("authMessage").textContent=logged?"Logged in as "+(currentUser.email||"member")+". Welcome to JAMRUF GET SIGNAL.":"Please log in or create an account to access trading signals.";
  if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();setInterval(()=>{if(currentUser)loadPublicStats()},60000)}
