@@ -57,7 +57,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div class="stat"><span class="small">YOUR WIN RATE</span><strong id="myWinRate">—</strong></div></div>
 <div class="section"><div class="section-title">Your winning trades</div><div class="tablewrap"><table><thead><tr><th>Market</th><th>Pair</th><th>Direction</th><th>Entry</th><th>Exit</th><th>Result</th></tr></thead><tbody id="myWins"><tr><td colspan="6">Log in to view your own winning trades.</td></tr></tbody></table></div></div></section>
 
-<section class="panel section"><div class="section-title">Subscription &amp; payment</div><div class="two"><div><span class="badge">7-DAY FREE TRIAL</span><h2>USD 10 / month</h2><p class="small">After the 7-day trial, an active subscription is required for subscriber-only features.</p><p><b>Payment network:</b> USDT · BEP20 (BNB Smart Chain)</p><p class="small">The site owner must configure and verify the correct payment wallet address before accepting payments.</p></div><div><label>REGISTERED EMAIL</label><input id="registeredEmail" type="email" placeholder="Your account email"><label style="margin-top:10px">PAYMENT TRANSACTION HASH</label><input id="txHash" placeholder="Paste BEP20 transaction hash"><button id="paymentEmail" class="greenbtn" style="margin-top:10px">PREPARE PAYMENT CONFIRMATION EMAIL</button><p class="small">Opens an email for manual review. This does not automatically verify payment or activate a subscription.</p></div></div></section>
+<section class="panel section" id="subscriptionPanel"><div class="section-title">Subscription &amp; payment</div><div class="two"><div><span class="badge">7-DAY FREE TRIAL</span><h2>USD 10 / month</h2><p class="small">After the 7-day trial, an active subscription is required for subscriber-only features.</p><p><b>Payment network:</b> USDT · BEP20 (BNB Smart Chain)</p><p class="small">The site owner must configure and verify the correct payment wallet address before accepting payments.</p></div><div><label>REGISTERED EMAIL</label><input id="registeredEmail" type="email" placeholder="Your account email"><label style="margin-top:10px">PAYMENT TRANSACTION HASH</label><input id="txHash" placeholder="Paste BEP20 transaction hash"><button id="paymentEmail" class="greenbtn" style="margin-top:10px">PREPARE PAYMENT CONFIRMATION EMAIL</button><p class="small">Opens an email for manual review. This does not automatically verify payment or activate a subscription.</p></div></div></section>
 <section class="panel section"><div class="section-title">Risk disclaimer</div><p class="note">JAMRUF GET SIGNAL provides technical market information for educational purposes only, not financial advice. Indicator alignment is not a probability of winning and does not guarantee profits or any success rate. Crypto trading involves substantial risk. Futures leverage magnifies losses and may cause liquidation. Verify prices, fees, funding, liquidity and signals independently. This page uses Binance public market data only and does not place trades or access exchange accounts.</p></section>
 <section class="panel section"><div class="section-title">Customer Support</div><div class="supportlinks"><a href="mailto:mohamedjamees89@gmail.com?subject=JAMRUF%20CRYPTO%20Support">✉ mohamedjamees89@gmail.com</a><a href="https://wa.me/94784572777" target="_blank" rel="noopener">WhatsApp: +94 78 457 2777</a></div></section>
  <button id="logoutBtn" class="mutebtn" style="margin-top:10px;width:100%">LOG OUT</button>
@@ -84,7 +84,7 @@ const SUPABASE_URL="https://dchwpuehtlogkyoaahuj.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_xii5Sur-ZpxouSM_sqRE6A_o4HZbhXS";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
-let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[],scanInProgress=false,currentUser=null,appStarted=false;
+let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[],scanInProgress=false,currentUser=null,appStarted=false,subscriptionCheckSeq=0,lastSubscriptionNotice="";
 const fmt=(n,d=8)=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))?Number(n).toLocaleString(undefined,{maximumFractionDigits:d}):"—";
 const futures=()=> $("market").value==="futures";
 const apiBase=()=>futures()?"https://fapi.binance.com":"https://api.binance.com";
@@ -246,8 +246,36 @@ function updateAuthUI(user=null){
  protectedContent.classList.toggle("hidden",!logged);
  $("logoutBtn").classList.toggle("hidden",!logged);
  $("authMessage").textContent=logged?"Logged in as "+(currentUser.email||"member")+". Welcome to JAMRUF GET SIGNAL.":"Please log in or create an account to access trading signals.";
+ if(logged)refreshSubscriptionUI(currentUser);else{subscriptionCheckSeq++;lastSubscriptionNotice="";$("subscriptionPanel").classList.remove("hidden");$("subscriptionPanel").hidden=false;}
  if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();setInterval(()=>{if(currentUser)loadPublicStats()},60000)}
  if(!logged){appStarted=false;clearInterval(refreshTimer);clearTimeout(reconnectTimer);if(ws){ws.onclose=null;ws.close();ws=null}}
+}
+async function refreshSubscriptionUI(user){
+ const checkId=++subscriptionCheckSeq;
+ const panel=$("subscriptionPanel");
+ panel.hidden=false;panel.classList.remove("hidden");
+ try{
+  const {data,error}=await supabaseClient.from("subscriptions").select("status,trial_ends_at,expires_at,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(checkId!==subscriptionCheckSeq||!currentUser||currentUser.id!==user.id)return;
+  if(error)throw error;
+  if(!data)return;
+  const now=Date.now();
+  const expiry=data.expires_at?new Date(data.expires_at).getTime():null;
+  const trialEnd=data.trial_ends_at?new Date(data.trial_ends_at).getTime():null;
+  const paidActive=data.status==="active"&&Number.isFinite(expiry)&&expiry>now;
+  if(paidActive){panel.hidden=true;panel.classList.add("hidden");lastSubscriptionNotice="";return;}
+  const paidExpired=data.status==="expired"||(data.status==="active"&&Number.isFinite(expiry)&&expiry<=now);
+  const trialExpired=data.status==="trial"&&Number.isFinite(trialEnd)&&trialEnd<=now;
+  if(paidExpired||trialExpired){
+   const noticeKey=(paidExpired?"paid":"trial")+":"+(data.expires_at||data.trial_ends_at||"");
+   if(lastSubscriptionNotice!==noticeKey){
+    lastSubscriptionNotice=noticeKey;
+    alert(paidExpired?"Your JAMRUF monthly subscription has expired. Please renew your USD 10 subscription to continue.":"Your 7-day free trial has expired. Please subscribe for USD 10 per month to continue.");
+   }
+  }
+ }catch(err){
+  console.error("Subscription status check failed:",err);
+ }
 }
 async function loadPublicStats(){$("totalMembers").textContent="—";$("allTrades").textContent="—";$("allWinRate").textContent="—"}
 async function loadPrivateStats(){const {data:{session}}=await supabaseClient.auth.getSession();if(!session){$("myTrades").textContent="—";$("myWinRate").textContent="—";$("myWins").innerHTML='<tr><td colspan="6">Log in to view your own private winning trades.</td></tr>';return}$("myTrades").textContent="—";$("myWinRate").textContent="—";$("myWins").innerHTML='<tr><td colspan="6">Account authenticated. Private trade statistics will be connected separately.</td></tr>'}
