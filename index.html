@@ -50,7 +50,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div><label for="dailyOrderLimit">MAXIMUM ENTRY ORDERS / DAY</label><select id="dailyOrderLimit"><option value="2">2 · Conservative</option><option value="5" selected>5 · Normal (recommended)</option><option value="10">10 · Active</option><option value="20">20 · Maximum</option></select></div>
 <div><label for="minimumOrderValue">MINIMUM ORDER VALUE (USDT)</label><input id="minimumOrderValue" type="number" min="5" step="0.01" value="5" readonly></div>
 <div><label for="tradeAmountUsdt">AMOUNT PER TRADE (USDT)</label><input id="tradeAmountUsdt" type="number" min="5" max="100000" step="0.01" value="5" inputmode="decimal"><p class="small">Your chosen order notional for each new trade. Minimum 5 USDT.</p><p class="small" id="tradeMarginEstimate">Estimated Futures margin: 0.50 USDT at 10× (fees excluded).</p></div>
-<div><label for="defaultLeverage">DEFAULT LEVERAGE</label><select id="defaultLeverage"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option><option value="5">5×</option><option value="6">6×</option><option value="7">7×</option><option value="8">8×</option><option value="9">9×</option><option value="10" selected>10×</option></select></div>
+<div id="leverageSettingBox"><label for="defaultLeverage">DEFAULT LEVERAGE</label><select id="defaultLeverage"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option><option value="5">5×</option><option value="6">6×</option><option value="7">7×</option><option value="8">8×</option><option value="9">9×</option><option value="10" selected>10×</option></select></div>
 </div>
 <div class="two" style="margin-top:10px"><button type="button" id="saveDailySettings" class="greenbtn">SAVE MY DAILY LIMIT</button><button type="button" id="disableAutoTrading" class="mutebtn">KEEP AUTO TRADING OFF</button></div>
 <p id="dailySettingsStatus" class="small" role="status">Log in to save your personal trading limits. Auto Trading is OFF.</p>
@@ -305,7 +305,7 @@ async function loadSignal(){
  finally{scanInProgress=false;button.disabled=false;button.textContent="SCAN TOP 200 COINS · BUY + SELL ↗"}
 }
 function restartRefresh(){clearInterval(refreshTimer);const ms=Number($("interval").value);if(ms>0)refreshTimer=setInterval(loadSignal,ms)}
-function marketChanged(){ $("futuresOptions").classList.toggle("hidden",!futures());const settingMode=$("tradingModeSetting");if(settingMode)settingMode.value=futures()?"futures":"spot";connectSocket();loadSignal()}
+function marketChanged(){ $("futuresOptions").classList.toggle("hidden",!futures());const leverageBox=$("leverageSettingBox");if(leverageBox)leverageBox.classList.toggle("hidden",!futures());const settingMode=$("tradingModeSetting");if(settingMode)settingMode.value=futures()?"futures":"spot";connectSocket();loadSignal()}
 function authMode(signup){$("signupForm").classList.toggle("hidden",!signup);$("loginForm").classList.toggle("hidden",signup);$("showSignup").classList.toggle("active",signup);$("showSignup").classList.toggle("mutebtn",!signup);$("showLogin").classList.toggle("active",!signup);$("showLogin").classList.toggle("mutebtn",signup)}
 async function api(path,options={}){throw Error("Legacy custom API disabled; use Supabase Auth.");}
 function authHeaders(){return {}}
@@ -411,15 +411,15 @@ async function binanceConnectionAction(action,payload={}){
 }
 async function refreshBinanceConnection(){
  const status=$("binanceConnectionStatus");if(!currentUser){status.textContent="Log in to connect your own Binance account.";return}
- try{const d=await binanceConnectionAction("status");status.textContent=d.connected?"Binance LIVE Futures API connected · "+new Date(d.connected_at).toLocaleString():"No Binance API connected."; }
+ try{const d=await binanceConnectionAction("status");status.textContent=d.connected?"Binance LIVE "+String(d.verified_market_type||"").toUpperCase()+" API connected · "+new Date(d.connected_at).toLocaleString():"No Binance API connected."; }
  catch(e){status.textContent=e.message}
 }
 $("binanceConnectBtn").onclick=async()=>{
  const key=$("binanceApiKey").value.trim(),secret=$("binanceApiSecret").value.trim();
  if(!key||!secret){$("binanceConnectionStatus").textContent="Enter both API credentials.";return}
  if(!$("binanceConsent").checked){$("binanceConnectionStatus").textContent="Please confirm the API storage authorization.";return}
- $("binanceConnectBtn").disabled=true;$("binanceConnectionStatus").textContent="Verifying Binance LIVE Futures permissions…";
- try{const d=await binanceConnectionAction("connect",{api_key:key,api_secret:secret});$("binanceApiKey").value="";$("binanceApiSecret").value="";$("binanceConnectionStatus").textContent=d.message+" Withdrawal permission is disabled."; }
+ $("binanceConnectBtn").disabled=true;$("binanceConnectionStatus").textContent="Verifying Binance LIVE "+$("tradingModeSetting").value.toUpperCase()+" permissions…";
+ try{const d=await binanceConnectionAction("connect",{api_key:key,api_secret:secret,market_type:$("tradingModeSetting").value});$("binanceApiKey").value="";$("binanceApiSecret").value="";$("binanceConnectionStatus").textContent=d.message+" Withdrawal permission is disabled."; }
  catch(e){$("binanceConnectionStatus").textContent=e.message}
  finally{$("binanceConnectBtn").disabled=false}
 };
