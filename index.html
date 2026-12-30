@@ -19,7 +19,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 @media(max-width:850px){.controls{grid-template-columns:1fr 1fr 1fr}.stats{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}@media(max-width:580px){.controls,.cards,.formgrid,.two{grid-template-columns:1fr}}
 </style></head>
 <body><main>
-<div class="top"><div class="brand">JAMRUF <span>CRYPTO GET SIGNAL</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label for="languageSelect" style="margin:0">LANGUAGE</label><select id="languageSelect" aria-label="Choose language" style="width:auto;min-width:145px"><option value="en">English</option><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option><option value="ar">العربية</option><option value="ru">Русский</option><option value="si">සිංහල</option><option value="zh">中文</option></select><div class="badge">BINANCE SPOT + FUTURES</div></div></div>
+<div class="top"><div class="brand">JAMRUF <span>CRYPTO GET SIGNAL</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label for="languageSelect" style="margin:0">LANGUAGE</label><select id="languageSelect" aria-label="Choose language" style="width:auto;min-width:145px"><option value="en">English</option><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option><option value="ar">العربية</option><option value="ru">Русский</option><option value="si">සිංහල</option><option value="zh">中文</option></select><div class="badge">BINANCE SPOT ONLY</div></div></div>
 
 <section class="panel section" id="authPanel">
 <div class="section-title">Member Login / Sign Up</div><p class="small">Create an account or log in with your email.</p>
@@ -32,39 +32,27 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div id="appContent" class="hidden" hidden aria-hidden="true" inert>
 
 
-<h1>Trading signals at a glance.</h1><p class="sub">Binance Spot &amp; USDT-M Futures · Live market data · 5-minute timeframe only</p>
+<h1>Trading signals at a glance.</h1><p class="sub">Binance Spot only · Live market data · 5-minute timeframe</p>
 <section class="panel controls">
-<div><label>TRADING MARKET</label><select id="market"><option value="spot">BINANCE SPOT</option><option value="futures">BINANCE USDT-M FUTURES</option></select></div>
+<input id="market" type="hidden" value="spot"><div><label>MARKET</label><div class="badge">BINANCE SPOT ONLY</div></div>
 <div><label>CRYPTO PAIR</label><select id="symbol"><option>BTCUSDT</option></select></div>
 <div><label>TIMEFRAME</label><select id="tf"><option selected>5m</option></select></div>
 <div><label>AUTO REFRESH</label><select id="interval"><option value="0">Off</option><option value="15000">15 seconds</option><option value="30000" selected>30 seconds</option><option value="60000">1 minute</option></select></div>
 <div style="align-self:end"><button id="go">SCAN TOP 200 COINS · BUY + SELL ↗</button></div></section>
 
-<section class="panel section hidden" id="futuresOptions"><div class="two"><div><label>FUTURES LEVERAGE (DISPLAY ONLY)</label><select id="leverage"><option selected>1x</option><option>2x</option><option>3x</option><option>4x</option><option>5x</option><option>6x</option><option>7x</option><option>8x</option><option>9x</option><option>10x</option></select><p class="small">Reference only. This page does not set leverage or place trades on Binance.</p></div><div class="metrics"><div class="metric"><span class="small">FUNDING RATE</span><b id="funding">—</b></div><div class="metric"><span class="small">OPEN INTEREST</span><b id="openInterest">—</b></div></div></div></section>
 <section class="panel section" id="dailyTradingSettings">
 <div class="section-title">Daily Trading Limits · தினசரி வர்த்தக வரம்பு</div>
 <div class="notice">Choose a daily maximum. The limit counts entry orders per UTC calendar day. Closing/reducing a position must always remain possible even after the daily entry limit is reached. These are preferences only; automatic order execution is not enabled.</div>
 <div class="formgrid" style="margin-top:12px">
-<div><label for="tradingModeSetting">TRADING MODE</label><select id="tradingModeSetting"><option value="spot">BINANCE SPOT</option><option value="futures">BINANCE USDT-M FUTURES</option></select></div>
+<input id="tradingModeSetting" type="hidden" value="spot">
 <div><label for="dailyLimitMode">LIMIT MODE</label><select id="dailyLimitMode"><option value="recommended">Recommended</option><option value="custom">Custom</option></select></div>
 <div><label for="dailyOrderLimit">MAXIMUM ENTRY ORDERS / DAY</label><select id="dailyOrderLimit"><option value="2">2 · Conservative</option><option value="5" selected>5 · Normal (recommended)</option><option value="10">10 · Active</option><option value="20">20 · Maximum</option></select></div>
 <div><label for="minimumOrderValue">MINIMUM ORDER VALUE (USDT)</label><input id="minimumOrderValue" type="number" min="5" step="0.01" value="5" readonly></div>
 <div><label for="tradeAmountUsdt">AMOUNT PER TRADE (USDT)</label><input id="tradeAmountUsdt" type="number" min="5" max="100000" step="0.01" value="5" inputmode="decimal"><p class="small">Your chosen order notional for each new trade. Minimum 5 USDT.</p><p class="small" id="tradeMarginEstimate">Estimated Futures margin: 0.50 USDT at 10× (fees excluded).</p></div>
-<div id="leverageSettingBox"><label for="defaultLeverage">DEFAULT LEVERAGE</label><select id="defaultLeverage"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option><option value="5">5×</option><option value="6">6×</option><option value="7">7×</option><option value="8">8×</option><option value="9">9×</option><option value="10" selected>10×</option></select></div>
+<input id="defaultLeverage" type="hidden" value="1">
 </div>
 <div class="two" style="margin-top:10px"><button type="button" id="saveDailySettings" class="greenbtn">SAVE MY DAILY LIMIT</button><button type="button" id="disableAutoTrading" class="mutebtn">KEEP AUTO TRADING OFF</button></div>
 <p id="dailySettingsStatus" class="small" role="status">Log in to save your personal trading limits. Auto Trading is OFF.</p>
-</section>
-<section class="panel section" id="binanceConnectPanel">
-<div class="section-title">Connect your Binance LIVE Futures account</div>
-<div class="notice">Use a dedicated API key with Futures trading permission only. Disable withdrawals and restrict the key to your server IP where possible. Your secret is sent only to the secured backend and is never displayed again.</div>
-<div class="formgrid" style="margin-top:12px">
-<div><label for="binanceApiKey">BINANCE API KEY</label><input id="binanceApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste API Key"></div>
-<div><label for="binanceApiSecret">BINANCE API SECRET</label><input id="binanceApiSecret" type="password" autocomplete="new-password" spellcheck="false" placeholder="Paste API Secret"></div>
-</div>
-<div class="two" style="margin-top:10px"><button id="binanceConnectBtn" class="greenbtn" type="button">VERIFY &amp; CONNECT LIVE FUTURES</button><button id="binanceDisconnectBtn" class="mutebtn" type="button">DISCONNECT BINANCE</button></div>
-<p id="binanceConnectionStatus" class="small" role="status">Checking connection status…</p>
-<label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input id="binanceConsent" type="checkbox" style="width:auto;min-height:0;margin-top:3px"> I authorize JAMRUF to securely store this API key for my account and use it only for the trading actions I separately enable.</label>
 </section>
 <div class="status"><span class="dot" id="dot"></span><span id="status">Connecting to Binance market data…</span><span id="updated" style="margin-left:auto"></span></div>
 <section class="panel section"><div class="head"><div><div class="section-title" id="chartTitle">LIVE BINANCE SPOT CHART</div><div class="small" id="chartPair">BTCUSDT · 5m</div></div><div class="chart-price" id="livePrice">Waiting for live price…</div></div><div id="liveChart"></div><div class="chart-foot" id="chartStatus">Connecting to WebSocket…</div></section>
@@ -162,10 +150,10 @@ languageObserver.observe(document.body,{childList:true,subtree:true,characterDat
 applyLanguage(savedLanguage);
 let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[],scanInProgress=false,currentUser=null,appStarted=false,subscriptionCheckSeq=0,lastSubscriptionNotice="",subscriptionExpiryTimer=null,adminPaymentCheckSeq=0;
 const fmt=(n,d=8)=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))?Number(n).toLocaleString(undefined,{maximumFractionDigits:d}):"—";
-const futures=()=> $("market").value==="futures";
-const apiBase=()=>futures()?"https://fapi.binance.com":"https://api.binance.com";
-const socketBase=()=>futures()?"wss://fstream.binance.com/ws/":"wss://stream.binance.com:9443/ws/";
-const klinePath=()=>futures()?"/fapi/v1/klines":"/api/v3/klines";
+const futures=()=>false;
+const apiBase=()=>"https://api.binance.com";
+const socketBase=()=>"wss://stream.binance.com:9443/ws/";
+const klinePath=()=>"/api/v3/klines";
 function setStatus(msg,kind=""){ $("status").textContent=msg;$("dot").className="dot "+kind; }
 function initChart(){
  const node=$("liveChart");if(!window.LightweightCharts){$("chartStatus").textContent="Chart library unavailable.";return}
@@ -210,17 +198,17 @@ function renderIndicators(rows){$("ind").innerHTML=rows.map(x=>`<tr><td>${x[0]}<
 function addHistory(text){historyItems.unshift({text,time:new Date().toLocaleTimeString()});historyItems=historyItems.slice(0,8);$("history").innerHTML=historyItems.map(x=>`<div class="historyrow"><span>${x.text}</span><span>${x.time}</span></div>`).join("")}
 async function getKlines(symbol=$("symbol").value){const url=apiBase()+klinePath()+"?symbol="+symbol+"&interval=5m&limit=201";const r=await fetch(url);if(!r.ok)throw Error(symbol+" market data request failed ("+r.status+")");return r.json()}
 function zigzagDirection(h,l,c,threshold=0.005){if(c.length<2)return 0;let direction=c[1]>=c[0]?1:-1,extreme=direction>0?h[0]:l[0],confirmed=0;for(let i=1;i<c.length;i++){if(direction>0){if(h[i]>extreme)extreme=h[i];if((extreme-l[i])/Math.max(extreme,1e-12)>=threshold){direction=-1;confirmed=-1;extreme=l[i]}}else{if(l[i]<extreme)extreme=l[i];if((h[i]-extreme)/Math.max(extreme,1e-12)>=threshold){direction=1;confirmed=1;extreme=h[i]}}}return confirmed|| (c[c.length-1]>=c[0]?1:-1)}
-async function updateFuturesExtras(){if(!futures()){$("funding").textContent="—";$("openInterest").textContent="—";return}const s=$("symbol").value;try{const [f,o]=await Promise.all([fetch("https://fapi.binance.com/fapi/v1/premiumIndex?symbol="+s),fetch("https://fapi.binance.com/fapi/v1/openInterest?symbol="+s)]);if(f.ok){const d=await f.json();$("funding").textContent=(Number(d.lastFundingRate)*100).toFixed(5)+"%"}if(o.ok){const d=await o.json();$("openInterest").textContent=fmt(d.openInterest,2)+" "+s.replace("USDT","")}}catch(e){$("funding").textContent="Unavailable";$("openInterest").textContent="Unavailable"}}
+async function updateFuturesExtras(){}
 let coinUniverse=[],universeMarket="";
 const excludedBases=new Set(["USDC","FDUSD","TUSD","USDP","DAI","USDE","USDD","BUSD","UST","EUR","GBP","BRL","TRY","AUD","BIDR","IDRT","UAH","NGN","RUB"]);
 async function loadUniverse(){
- const market=futures()?"futures":"spot";
+ const market="spot";
  if(coinUniverse.length===200&&universeMarket===market)return coinUniverse;
- const base=apiBase(),infoPath=futures()?"/fapi/v1/exchangeInfo":"/api/v3/exchangeInfo",tickerPath=futures()?"/fapi/v1/ticker/24hr":"/api/v3/ticker/24hr";
+ const base=apiBase(),infoPath="/api/v3/exchangeInfo",tickerPath="/api/v3/ticker/24hr";
  const [ir,tr]=await Promise.all([fetch(base+infoPath),fetch(base+tickerPath)]);
  if(!ir.ok||!tr.ok)throw Error("Could not load Binance coin list");
  const info=await ir.json(),tickers=await tr.json(),volumes=new Map(tickers.map(x=>[x.symbol,Number(x.quoteVolume)||0]));
- const symbols=info.symbols.filter(x=>x.status==="TRADING"&&x.quoteAsset==="USDT"&&(!futures()||x.contractType==="PERPETUAL")&&!excludedBases.has(x.baseAsset)&&!/(UP|DOWN|BULL|BEAR)$/.test(x.baseAsset)&&volumes.has(x.symbol))
+ const symbols=info.symbols.filter(x=>x.status==="TRADING"&&x.quoteAsset==="USDT"&&!excludedBases.has(x.baseAsset)&&!/(UP|DOWN|BULL|BEAR)$/.test(x.baseAsset)&&volumes.has(x.symbol))
  .sort((a,b)=>(volumes.get(b.symbol)||0)-(volumes.get(a.symbol)||0)).slice(0,200).map(x=>x.symbol);
  if(symbols.length<200)throw Error("Binance returned only "+symbols.length+" eligible USDT pairs; cannot complete the 200-coin scan.");
  coinUniverse=symbols;universeMarket=market;
@@ -293,8 +281,8 @@ async function loadSignal(){
    $("symbol").value=best.symbol;connectSocket();
    if(candleSeries)candleSeries.setData(best.raw.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));
    $("livePrice").textContent=fmt(best.price);$("chartPair").textContent=best.symbol+" · 5m";$("updated").textContent="Updated "+new Date().toLocaleTimeString();$("chartStatus").textContent="Top qualifying BUY/SELL pair; live WebSocket updates active.";
-   const entry=best.price,isBuy=best.side==="BUY",sl=entry+(isBuy?-1:1)*1.5*best.atr,tp1=entry+(isBuy?1:-1)*1.5*best.atr,tp2=entry+(isBuy?1:-1)*3*best.atr;
-   $("cards").innerHTML=`<div class="card"><div class="small">TOP ${best.side} SIGNAL · ${best.symbol} · ${futures()?(isBuy?"FUTURES LONG":"FUTURES SHORT"):(isBuy?"SPOT BUY":"SELL SIGNAL")}</div><div class="signal ${isBuy?"buy":"sell"}">${best.side} ${futures()?(isBuy?"· LONG":"· SHORT"):""}</div><div class="small">${isBuy?"Bullish":"Bearish"} indicator agreement: ${best.score}% (${isBuy?best.up:best.down} aligned groups · ${best.total} active groups)</div><div class="small">Highest-ranked qualifying directional signal among the top 200 eligible pairs. Score is the average directional agreement across active indicator groups, preventing large groups from dominating. Requires 200 fully closed 5m candles per pair.</div><div class="small">Indicator agreement is NOT win probability.</div></div><div class="card"><div class="small">ENTRY / STOP LOSS</div><div class="signal">${fmt(entry)}</div><div class="small">Stop loss: ${fmt(sl)}</div><div class="small">ATR(14): ${fmt(best.atr)}</div></div><div class="card"><div class="small">TAKE PROFIT TARGETS</div><div class="signal">${fmt(tp1)}</div><div class="small">TP1 (1R): ${fmt(tp1)}</div><div class="small">TP2 (2R): ${fmt(tp2)}</div></div>`;
+   const isBuy=best.side==="BUY",entry=best.price+(isBuy?-1:1)*1.5*best.atr,sl=entry+(isBuy?-1:1)*1.5*best.atr,tp1=entry+(isBuy?1:-1)*1.5*best.atr,tp2=entry+(isBuy?1:-1)*3*best.atr;
+   $("cards").innerHTML=`<div class="card"><div class="small">TOP ${best.side} SIGNAL · ${best.symbol} · ${futures()?(isBuy?"FUTURES LONG":"FUTURES SHORT"):(isBuy?"SPOT BUY":"SELL SIGNAL")}</div><div class="signal ${isBuy?"buy":"sell"}">${best.side} ${futures()?(isBuy?"· LONG":"· SHORT"):""}</div><div class="small">${isBuy?"Bullish":"Bearish"} indicator agreement: ${best.score}% (${isBuy?best.up:best.down} aligned groups · ${best.total} active groups)</div><div class="small">Highest-ranked qualifying directional signal among the top 200 eligible pairs. Score is the average directional agreement across active indicator groups, preventing large groups from dominating. Requires 200 fully closed 5m candles per pair.</div><div class="small">Indicator agreement is NOT win probability.</div></div><div class="card"><div class="small">ENTRY PRICE (FORMER STOP-LOSS LEVEL)</div><div class="signal">${fmt(entry)}</div><div class="small">Protective stop loss: ${fmt(sl)}</div><div class="small">ATR(14): ${fmt(best.atr)}</div></div><div class="card"><div class="small">TAKE PROFIT TARGETS</div><div class="signal">${fmt(tp1)}</div><div class="small">TP1 (1R): ${fmt(tp1)}</div><div class="small">TP2 (2R): ${fmt(tp2)}</div></div>`;
    renderIndicators(best.checks.map(x=>[x.name,x.val,x.up?"Bullish":x.down?"Bearish":"Neutral"]));
    addHistory(best.symbol+" 5m "+best.side+(futures()?(isBuy?" LONG":" SHORT"):"")+" · "+best.score+"% "+(isBuy?"bullish":"bearish")+" alignment");
    setStatus("Top "+best.side+" signal: "+best.symbol+" · "+best.score+"% agreement","ok");
@@ -305,7 +293,7 @@ async function loadSignal(){
  finally{scanInProgress=false;button.disabled=false;button.textContent="SCAN TOP 200 COINS · BUY + SELL ↗"}
 }
 function restartRefresh(){clearInterval(refreshTimer);const ms=Number($("interval").value);if(ms>0)refreshTimer=setInterval(loadSignal,ms)}
-function marketChanged(){ $("futuresOptions").classList.toggle("hidden",!futures());const leverageBox=$("leverageSettingBox");if(leverageBox)leverageBox.classList.toggle("hidden",!futures());const settingMode=$("tradingModeSetting");if(settingMode)settingMode.value=futures()?"futures":"spot";connectSocket();loadSignal()}
+function marketChanged(){ $("market").value="spot";$("tradingModeSetting").value="spot";connectSocket();loadSignal()}
 function authMode(signup){$("signupForm").classList.toggle("hidden",!signup);$("loginForm").classList.toggle("hidden",signup);$("showSignup").classList.toggle("active",signup);$("showSignup").classList.toggle("mutebtn",!signup);$("showLogin").classList.toggle("active",!signup);$("showLogin").classList.toggle("mutebtn",signup)}
 async function api(path,options={}){throw Error("Legacy custom API disabled; use Supabase Auth.");}
 function authHeaders(){return {}}
@@ -323,7 +311,7 @@ function updateAuthUI(user=null){
  $("logoutBtn").classList.toggle("hidden",!logged);
  $("authMessage").textContent=logged?"Logged in as "+(currentUser.email||"member")+". Welcome to JAMRUF GET SIGNAL.":"Please log in or create an account to access trading signals.";
  if(logged){refreshSubscriptionUI(currentUser);refreshAdminPaymentPanel(currentUser)}else{subscriptionCheckSeq++;adminPaymentCheckSeq++;lastSubscriptionNotice="";clearTimeout(subscriptionExpiryTimer);subscriptionExpiryTimer=null;$("subscriptionPanel").classList.remove("hidden");$("subscriptionPanel").hidden=false;$("adminPaymentPanel").classList.add("hidden");$("adminPaymentPanel").hidden=true;}
- if(logged){refreshBinanceConnection();loadDailyTradingSettings()} if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();setInterval(()=>{if(currentUser)loadPublicStats()},60000)}
+ if(logged){loadDailyTradingSettings()} if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();setInterval(()=>{if(currentUser)loadPublicStats()},60000)}
  if(!logged){appStarted=false;clearInterval(refreshTimer);clearTimeout(reconnectTimer);if(ws){ws.onclose=null;ws.close();ws=null}}
 }
 async function refreshSubscriptionUI(user){
@@ -373,22 +361,22 @@ async function loadDailyTradingSettings(){
   const {data,error}=await supabaseClient.from("member_trading_settings").select("daily_order_limit,daily_limit_mode,min_order_notional,default_leverage,auto_trading_enabled,trading_mode,trade_amount_usdt").eq("user_id",currentUser.id).maybeSingle();
   if(error)throw error;
   const d=data||{daily_order_limit:5,daily_limit_mode:"recommended",min_order_notional:5,default_leverage:10,auto_trading_enabled:false,trading_mode:"spot",trade_amount_usdt:5};
-  $("dailyOrderLimit").value=String(d.daily_order_limit);$("dailyLimitMode").value=d.daily_limit_mode;$("minimumOrderValue").value=String(d.min_order_notional);$("defaultLeverage").value=String(d.default_leverage);$("tradeAmountUsdt").value=String(d.trade_amount_usdt||5);updateTradeMarginEstimate();$("tradingModeSetting").value=d.trading_mode||"spot";$("market").value=d.trading_mode||"spot";marketChanged();updateTradeMarginEstimate();
+  $("dailyOrderLimit").value=String(d.daily_order_limit);$("dailyLimitMode").value=d.daily_limit_mode;$("minimumOrderValue").value=String(d.min_order_notional);$("defaultLeverage").value="1";$("tradeAmountUsdt").value=String(d.trade_amount_usdt||5);updateTradeMarginEstimate();$("tradingModeSetting").value="spot";$("market").value="spot";marketChanged();updateTradeMarginEstimate();
   status.textContent="Your daily entry limit: "+d.daily_order_limit+" · Minimum order: "+d.min_order_notional+" USDT · "+d.default_leverage+"× · Auto Trading "+(d.auto_trading_enabled?"ON":"OFF")+".";
  }catch(e){status.textContent="Could not load settings: "+e.message}
 }
 $("dailyLimitMode").onchange=()=>{if($("dailyLimitMode").value==="recommended")$("dailyOrderLimit").value="5"};
 $("tradingModeSetting").onchange=()=>{$("market").value=$("tradingModeSetting").value;marketChanged();updateTradeMarginEstimate()};
-function updateTradeMarginEstimate(){const amount=Math.max(0,Number($("tradeAmountUsdt").value)||0),lev=Math.max(1,Number($("defaultLeverage").value)||1);$("tradeMarginEstimate").textContent=$("tradingModeSetting").value==="futures"?"Estimated Futures margin: "+(amount/lev).toFixed(2)+" USDT at "+lev+"× (fees and exchange requirements excluded).":"Spot order amount: "+amount.toFixed(2)+" USDT. No leverage."}
+function updateTradeMarginEstimate(){const amount=Math.max(0,Number($("tradeAmountUsdt").value)||0);$("tradeMarginEstimate").textContent="Spot order amount: "+amount.toFixed(2)+" USDT. No leverage."}
 $("tradeAmountUsdt").oninput=updateTradeMarginEstimate;
-$("defaultLeverage").onchange=updateTradeMarginEstimate;
+
 $("saveDailySettings").onclick=async()=>{
  if(!currentUser){$("dailySettingsStatus").textContent="Please log in first.";return}
- const limit=Number($("dailyOrderLimit").value),lev=Number($("defaultLeverage").value),mode=$("dailyLimitMode").value,tradingMode=$("tradingModeSetting").value,tradeAmount=Number($("tradeAmountUsdt").value);
- if(![2,5,10,20].includes(limit)||!Number.isInteger(lev)||lev<1||lev>10||!["spot","futures"].includes(tradingMode)||!Number.isFinite(tradeAmount)||tradeAmount<5||tradeAmount>100000){ $("dailySettingsStatus").textContent="Invalid setting. Per-trade amount must be between 5 and 100000 USDT.";return}
+ const limit=Number($("dailyOrderLimit").value),mode=$("dailyLimitMode").value,tradingMode="spot",tradeAmount=Number($("tradeAmountUsdt").value);
+ if(![2,5,10,20].includes(limit)||!Number.isFinite(tradeAmount)||tradeAmount<5||tradeAmount>100000){ $("dailySettingsStatus").textContent="Invalid setting. Per-trade amount must be between 5 and 100000 USDT.";return}
  $("saveDailySettings").disabled=true;
  try{
-  const {error}=await supabaseClient.from("member_trading_settings").upsert({user_id:currentUser.id,daily_order_limit:limit,daily_limit_mode:mode,min_order_notional:5,default_leverage:lev,trading_mode:tradingMode,trade_amount_usdt:tradeAmount,auto_trading_enabled:false,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  const {error}=await supabaseClient.from("member_trading_settings").upsert({user_id:currentUser.id,daily_order_limit:limit,daily_limit_mode:mode,min_order_notional:5,default_leverage:1,trading_mode:"spot",trade_amount_usdt:tradeAmount,auto_trading_enabled:false,updated_at:new Date().toISOString()},{onConflict:"user_id"});
   if(error)throw error;
   $("dailySettingsStatus").textContent="Saved: "+limit+" entry orders/day · "+tradeAmount+" USDT per trade · "+tradingMode.toUpperCase()+(tradingMode==="futures"?" · "+lev+"× leverage":" · No leverage")+". Auto Trading remains OFF.";
  }catch(e){$("dailySettingsStatus").textContent="Save failed: "+e.message}
@@ -397,38 +385,9 @@ $("saveDailySettings").onclick=async()=>{
 $("disableAutoTrading").onclick=async()=>{
  if(!currentUser){$("dailySettingsStatus").textContent="Please log in first.";return}
  try{
-  const {error}=await supabaseClient.from("member_trading_settings").upsert({user_id:currentUser.id,daily_order_limit:Number($("dailyOrderLimit").value),daily_limit_mode:$("dailyLimitMode").value,min_order_notional:5,default_leverage:Number($("defaultLeverage").value),trading_mode:$("tradingModeSetting").value,trade_amount_usdt:Number($("tradeAmountUsdt").value),auto_trading_enabled:false,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  const {error}=await supabaseClient.from("member_trading_settings").upsert({user_id:currentUser.id,daily_order_limit:Number($("dailyOrderLimit").value),daily_limit_mode:$("dailyLimitMode").value,min_order_notional:5,default_leverage:1,trading_mode:"spot",trade_amount_usdt:Number($("tradeAmountUsdt").value),auto_trading_enabled:false,updated_at:new Date().toISOString()},{onConflict:"user_id"});
   if(error)throw error;$("dailySettingsStatus").textContent="Auto Trading is OFF. Your saved limits remain preferences only.";
  }catch(e){$("dailySettingsStatus").textContent=e.message}
-};
-async function binanceConnectionAction(action,payload={}){
- const {data:{session}}=await supabaseClient.auth.getSession();
- if(!session)throw new Error("Please log in first.");
- const response=await fetch(SUPABASE_URL+"/functions/v1/binance-user-connection",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action,...payload})});
- const result=await response.json().catch(()=>({}));
- if(!response.ok||!result.ok)throw new Error(result.error||"Binance connection request failed.");
- return result;
-}
-async function refreshBinanceConnection(){
- const status=$("binanceConnectionStatus");if(!currentUser){status.textContent="Log in to connect your own Binance account.";return}
- try{const d=await binanceConnectionAction("status");status.textContent=d.connected?"Binance LIVE "+String(d.verified_market_type||"").toUpperCase()+" API connected · "+new Date(d.connected_at).toLocaleString():"No Binance API connected."; }
- catch(e){status.textContent=e.message}
-}
-$("binanceConnectBtn").onclick=async()=>{
- const key=$("binanceApiKey").value.trim(),secret=$("binanceApiSecret").value.trim();
- if(!key||!secret){$("binanceConnectionStatus").textContent="Enter both API credentials.";return}
- if(!$("binanceConsent").checked){$("binanceConnectionStatus").textContent="Please confirm the API storage authorization.";return}
- $("binanceConnectBtn").disabled=true;$("binanceConnectionStatus").textContent="Verifying Binance LIVE "+$("tradingModeSetting").value.toUpperCase()+" permissions…";
- try{const d=await binanceConnectionAction("connect",{api_key:key,api_secret:secret,market_type:$("tradingModeSetting").value});$("binanceApiKey").value="";$("binanceApiSecret").value="";$("binanceConnectionStatus").textContent=d.message+" Withdrawal permission is disabled."; }
- catch(e){$("binanceConnectionStatus").textContent=e.message}
- finally{$("binanceConnectBtn").disabled=false}
-};
-$("binanceDisconnectBtn").onclick=async()=>{
- if(!confirm("Remove your saved Binance API credentials?"))return;
- $("binanceDisconnectBtn").disabled=true;
- try{await binanceConnectionAction("disconnect");$("binanceConnectionStatus").textContent="Binance API disconnected and saved credentials deleted."}
- catch(e){$("binanceConnectionStatus").textContent=e.message}
- finally{$("binanceDisconnectBtn").disabled=false}
 };
 async function submitPayment(){
  const txHash=$("txHash").value.trim();
