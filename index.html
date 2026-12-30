@@ -373,7 +373,7 @@ async function loadDailyTradingSettings(){
   const {data,error}=await supabaseClient.from("member_trading_settings").select("daily_order_limit,daily_limit_mode,min_order_notional,default_leverage,auto_trading_enabled,trading_mode,trade_amount_usdt").eq("user_id",currentUser.id).maybeSingle();
   if(error)throw error;
   const d=data||{daily_order_limit:5,daily_limit_mode:"recommended",min_order_notional:5,default_leverage:10,auto_trading_enabled:false,trading_mode:"spot",trade_amount_usdt:5};
-  $("dailyOrderLimit").value=String(d.daily_order_limit);$("dailyLimitMode").value=d.daily_limit_mode;$("minimumOrderValue").value=String(d.min_order_notional);$("defaultLeverage").value=String(d.default_leverage);$("tradeAmountUsdt").value=String(d.trade_amount_usdt||5);updateTradeMarginEstimate();$("tradingModeSetting").value=d.trading_mode||"spot";$("market").value=d.trading_mode||"spot";marketChanged();
+  $("dailyOrderLimit").value=String(d.daily_order_limit);$("dailyLimitMode").value=d.daily_limit_mode;$("minimumOrderValue").value=String(d.min_order_notional);$("defaultLeverage").value=String(d.default_leverage);$("tradeAmountUsdt").value=String(d.trade_amount_usdt||5);updateTradeMarginEstimate();$("tradingModeSetting").value=d.trading_mode||"spot";$("market").value=d.trading_mode||"spot";marketChanged();updateTradeMarginEstimate();
   status.textContent="Your daily entry limit: "+d.daily_order_limit+" · Minimum order: "+d.min_order_notional+" USDT · "+d.default_leverage+"× · Auto Trading "+(d.auto_trading_enabled?"ON":"OFF")+".";
  }catch(e){status.textContent="Could not load settings: "+e.message}
 }
