@@ -49,6 +49,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div><label for="dailyLimitMode">LIMIT MODE</label><select id="dailyLimitMode"><option value="recommended">Recommended</option><option value="custom">Custom</option></select></div>
 <div><label for="dailyOrderLimit">MAXIMUM ENTRY ORDERS / DAY</label><select id="dailyOrderLimit"><option value="2">2 · Conservative</option><option value="5" selected>5 · Normal (recommended)</option><option value="10">10 · Active</option><option value="20">20 · Maximum</option></select></div>
 <div><label for="minimumOrderValue">MINIMUM ORDER VALUE (USDT)</label><input id="minimumOrderValue" type="number" min="5" step="0.01" value="5" readonly></div>
+<div><label for="tradeAmountUsdt">AMOUNT PER TRADE (USDT)</label><input id="tradeAmountUsdt" type="number" min="5" max="100000" step="0.01" value="5" inputmode="decimal"><p class="small">Your chosen order notional for each new trade. Minimum 5 USDT.</p><p class="small" id="tradeMarginEstimate">Estimated Futures margin: 0.50 USDT at 10× (fees excluded).</p></div>
 <div><label for="defaultLeverage">DEFAULT LEVERAGE</label><select id="defaultLeverage"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option><option value="5">5×</option><option value="6">6×</option><option value="7">7×</option><option value="8">8×</option><option value="9">9×</option><option value="10" selected>10×</option></select></div>
 </div>
 <div class="two" style="margin-top:10px"><button type="button" id="saveDailySettings" class="greenbtn">SAVE MY DAILY LIMIT</button><button type="button" id="disableAutoTrading" class="mutebtn">KEEP AUTO TRADING OFF</button></div>
@@ -369,22 +370,25 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{updateAuthUI(session?.u
 async function loadDailyTradingSettings(){
  const status=$("dailySettingsStatus");if(!currentUser){status.textContent="Log in to save your personal trading limits. Auto Trading is OFF.";return}
  try{
-  const {data,error}=await supabaseClient.from("member_trading_settings").select("daily_order_limit,daily_limit_mode,min_order_notional,default_leverage,auto_trading_enabled,trading_mode").eq("user_id",currentUser.id).maybeSingle();
+  const {data,error}=await supabaseClient.from("member_trading_settings").select("daily_order_limit,daily_limit_mode,min_order_notional,default_leverage,auto_trading_enabled,trading_mode,trade_amount_usdt").eq("user_id",currentUser.id).maybeSingle();
   if(error)throw error;
-  const d=data||{daily_order_limit:5,daily_limit_mode:"recommended",min_order_notional:5,default_leverage:10,auto_trading_enabled:false,trading_mode:"spot"};
-  $("dailyOrderLimit").value=String(d.daily_order_limit);$("dailyLimitMode").value=d.daily_limit_mode;$("minimumOrderValue").value=String(d.min_order_notional);$("defaultLeverage").value=String(d.default_leverage);$("tradingModeSetting").value=d.trading_mode||"spot";$("market").value=d.trading_mode||"spot";marketChanged();
+  const d=data||{daily_order_limit:5,daily_limit_mode:"recommended",min_order_notional:5,default_leverage:10,auto_trading_enabled:false,trading_mode:"spot",trade_amount_usdt:5};
+  $("dailyOrderLimit").value=String(d.daily_order_limit);$("dailyLimitMode").value=d.daily_limit_mode;$("minimumOrderValue").value=String(d.min_order_notional);$("defaultLeverage").value=String(d.default_leverage);$("tradeAmountUsdt").value=String(d.trade_amount_usdt||5);updateTradeMarginEstimate();$("tradingModeSetting").value=d.trading_mode||"spot";$("market").value=d.trading_mode||"spot";marketChanged();
   status.textContent="Your daily entry limit: "+d.daily_order_limit+" · Minimum order: "+d.min_order_notional+" USDT · "+d.default_leverage+"× · Auto Trading "+(d.auto_trading_enabled?"ON":"OFF")+".";
  }catch(e){status.textContent="Could not load settings: "+e.message}
 }
 $("dailyLimitMode").onchange=()=>{if($("dailyLimitMode").value==="recommended")$("dailyOrderLimit").value="5"};
-$("tradingModeSetting").onchange=()=>{$("market").value=$("tradingModeSetting").value;marketChanged()};
+$("tradingModeSetting").onchange=()=>{$("market").value=$("tradingModeSetting").value;marketChanged();updateTradeMarginEstimate()};
+function updateTradeMarginEstimate(){const amount=Math.max(0,Number($("tradeAmountUsdt").value)||0),lev=Math.max(1,Number($("defaultLeverage").value)||1);$("tradeMarginEstimate").textContent=$("tradingModeSetting").value==="futures"?"Estimated Futures margin: "+(amount/lev).toFixed(2)+" USDT at "+lev+"× (fees and exchange requirements excluded).":"Spot order amount: "+amount.toFixed(2)+" USDT. No leverage."}
+$("tradeAmountUsdt").oninput=updateTradeMarginEstimate;
+$("defaultLeverage").onchange=updateTradeMarginEstimate;
 $("saveDailySettings").onclick=async()=>{
  if(!currentUser){$("dailySettingsStatus").textContent="Please log in first.";return}
- const limit=Number($("dailyOrderLimit").value),lev=Number($("defaultLeverage").value),mode=$("dailyLimitMode").value,tradingMode=$("tradingModeSetting").value;
- if(![2,5,10,20].includes(limit)||!Number.isInteger(lev)||lev<1||lev>10||!["spot","futures"].includes(tradingMode)){ $("dailySettingsStatus").textContent="Invalid setting.";return}
+ const limit=Number($("dailyOrderLimit").value),lev=Number($("defaultLeverage").value),mode=$("dailyLimitMode").value,tradingMode=$("tradingModeSetting").value,tradeAmount=Number($("tradeAmountUsdt").value);
+ if(![2,5,10,20].includes(limit)||!Number.isInteger(lev)||lev<1||lev>10||!["spot","futures"].includes(tradingMode)||!Number.isFinite(tradeAmount)||tradeAmount<5||tradeAmount>100000){ $("dailySettingsStatus").textContent="Invalid setting. Per-trade amount must be between 5 and 100000 USDT.";return}
  $("saveDailySettings").disabled=true;
  try{
-  const {error}=await supabaseClient.from("member_trading_settings").upsert({user_id:currentUser.id,daily_order_limit:limit,daily_limit_mode:mode,min_order_notional:5,default_leverage:lev,trading_mode:tradingMode,auto_trading_enabled:false,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  const {error}=await supabaseClient.from("member_trading_settings").upsert({user_id:currentUser.id,daily_order_limit:limit,daily_limit_mode:mode,min_order_notional:5,default_leverage:lev,trading_mode:tradingMode,trade_amount_usdt:tradeAmount,auto_trading_enabled:false,updated_at:new Date().toISOString()},{onConflict:"user_id"});
   if(error)throw error;
   $("dailySettingsStatus").textContent="Saved: "+limit+" entry orders/day · Minimum order 5 USDT · "+lev+"×. Auto Trading remains OFF.";
  }catch(e){$("dailySettingsStatus").textContent="Save failed: "+e.message}
@@ -393,7 +397,7 @@ $("saveDailySettings").onclick=async()=>{
 $("disableAutoTrading").onclick=async()=>{
  if(!currentUser){$("dailySettingsStatus").textContent="Please log in first.";return}
  try{
-  const {error}=await supabaseClient.from("member_trading_settings").upsert({user_id:currentUser.id,daily_order_limit:Number($("dailyOrderLimit").value),daily_limit_mode:$("dailyLimitMode").value,min_order_notional:5,default_leverage:Number($("defaultLeverage").value),trading_mode:$("tradingModeSetting").value,auto_trading_enabled:false,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  const {error}=await supabaseClient.from("member_trading_settings").upsert({user_id:currentUser.id,daily_order_limit:Number($("dailyOrderLimit").value),daily_limit_mode:$("dailyLimitMode").value,min_order_notional:5,default_leverage:Number($("defaultLeverage").value),trading_mode:$("tradingModeSetting").value,trade_amount_usdt:Number($("tradeAmountUsdt").value),auto_trading_enabled:false,updated_at:new Date().toISOString()},{onConflict:"user_id"});
   if(error)throw error;$("dailySettingsStatus").textContent="Auto Trading is OFF. Your saved limits remain preferences only.";
  }catch(e){$("dailySettingsStatus").textContent=e.message}
 };
