@@ -143,7 +143,7 @@ function applyLanguage(lang){
 }
 const savedLanguage=localStorage.getItem("jamruf-language")||"en";
 $("languageSelect").value=savedLanguage;
-$("languageSelect").addEventListener("change",e=>{localStorage.setItem("jamruf-language",e.target.value);applyLanguage(e.target.value)});
+$("languageSelect").addEventListener("change",e=>{localStorage.setItem("jamruf-language",e.target.value);applyLanguage(e.target.value);if(currentUser)loadUltimateHub()});
 const languageObserver=new MutationObserver(()=>applyLanguage($("languageSelect").value||"en"));
 languageObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 applyLanguage(savedLanguage);
@@ -347,7 +347,7 @@ async function loadUltimateHub(){
  const {data:{user}}=await supabaseClient.auth.getUser();if(!user)return;
  try{
   const [lessons,progress,notes,demo]=await Promise.all([
-   supabaseClient.from("academy_lessons").select("id,title,level,content_md").eq("published",true).eq("language","en").order("sort_order"),
+   supabaseClient.from("academy_lessons").select("id,title,level,content_md").eq("published",true).eq("language",$("languageSelect").value||"en").order("sort_order"),
    supabaseClient.from("academy_progress").select("lesson_id,completed_at").eq("user_id",user.id),
    supabaseClient.from("user_notifications").select("id,category,title,body,created_at,read_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(10),
    supabaseClient.from("demo_trades").select("id,symbol,side,entry_price,quantity,status,opened_at").eq("user_id",user.id).order("opened_at",{ascending:false}).limit(20)
