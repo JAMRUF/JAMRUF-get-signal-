@@ -41,6 +41,18 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div style="align-self:end"><button id="go">SCAN TOP 200 COINS · BUY + SELL ↗</button></div></section>
 
 <section class="panel section hidden" id="futuresOptions"><div class="two"><div><label>FUTURES LEVERAGE (DISPLAY ONLY)</label><select id="leverage"><option>1x</option><option>2x</option><option>3x</option><option>5x</option><option>10x</option><option>20x</option></select><p class="small">Reference only. This page does not set leverage or place trades on Binance.</p></div><div class="metrics"><div class="metric"><span class="small">FUNDING RATE</span><b id="funding">—</b></div><div class="metric"><span class="small">OPEN INTEREST</span><b id="openInterest">—</b></div></div></div></section>
+<section class="panel section" id="dailyTradingSettings">
+<div class="section-title">Daily Trading Limits · தினசரி வர்த்தக வரம்பு</div>
+<div class="notice">Choose a daily maximum. The limit counts entry orders per UTC calendar day. Closing/reducing a position must always remain possible even after the daily entry limit is reached. These are preferences only; automatic order execution is not enabled.</div>
+<div class="formgrid" style="margin-top:12px">
+<div><label for="dailyLimitMode">LIMIT MODE</label><select id="dailyLimitMode"><option value="recommended">Recommended</option><option value="custom">Custom</option></select></div>
+<div><label for="dailyOrderLimit">MAXIMUM ENTRY ORDERS / DAY</label><select id="dailyOrderLimit"><option value="2">2 · Conservative</option><option value="5" selected>5 · Normal (recommended)</option><option value="10">10 · Active</option><option value="20">20 · Maximum</option></select></div>
+<div><label for="minimumOrderValue">MINIMUM ORDER VALUE (USDT)</label><input id="minimumOrderValue" type="number" min="5" step="0.01" value="5" readonly></div>
+<div><label for="defaultLeverage">DEFAULT LEVERAGE</label><select id="defaultLeverage"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="5">5×</option><option value="10" selected>10×</option></select></div>
+</div>
+<div class="two" style="margin-top:10px"><button type="button" id="saveDailySettings" class="greenbtn">SAVE MY DAILY LIMIT</button><button type="button" id="disableAutoTrading" class="mutebtn">KEEP AUTO TRADING OFF</button></div>
+<p id="dailySettingsStatus" class="small" role="status">Log in to save your personal trading limits. Auto Trading is OFF.</p>
+</section>
 <section class="panel section" id="binanceConnectPanel">
 <div class="section-title">Connect your Binance LIVE Futures account</div>
 <div class="notice">Use a dedicated API key with Futures trading permission only. Disable withdrawals and restrict the key to your server IP where possible. Your secret is sent only to the secured backend and is never displayed again.</div>
@@ -309,7 +321,7 @@ function updateAuthUI(user=null){
  $("logoutBtn").classList.toggle("hidden",!logged);
  $("authMessage").textContent=logged?"Logged in as "+(currentUser.email||"member")+". Welcome to JAMRUF GET SIGNAL.":"Please log in or create an account to access trading signals.";
  if(logged){refreshSubscriptionUI(currentUser);refreshAdminPaymentPanel(currentUser)}else{subscriptionCheckSeq++;adminPaymentCheckSeq++;lastSubscriptionNotice="";clearTimeout(subscriptionExpiryTimer);subscriptionExpiryTimer=null;$("subscriptionPanel").classList.remove("hidden");$("subscriptionPanel").hidden=false;$("adminPaymentPanel").classList.add("hidden");$("adminPaymentPanel").hidden=true;}
- if(logged){refreshBinanceConnection()} if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();setInterval(()=>{if(currentUser)loadPublicStats()},60000)}
+ if(logged){refreshBinanceConnection();loadDailyTradingSettings()} if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();setInterval(()=>{if(currentUser)loadPublicStats()},60000)}
  if(!logged){appStarted=false;clearInterval(refreshTimer);clearTimeout(reconnectTimer);if(ws){ws.onclose=null;ws.close();ws=null}}
 }
 async function refreshSubscriptionUI(user){
@@ -353,6 +365,36 @@ $("signupForm").onsubmit=async e=>{e.preventDefault();if($("signupPassword").val
 $("loginForm").onsubmit=async e=>{e.preventDefault();try{const {data,error}=await supabaseClient.auth.signInWithPassword({email:$("loginEmail").value,password:$("loginPassword").value});if(error)throw error;updateAuthUI(data.user);await loadPrivateStats();await checkBackendHealth()}catch(err){$("authMessage").textContent=err.message||"Login failed."}};
 $("logoutBtn").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){$("authMessage").textContent=error.message;return}updateAuthUI(null)};
 supabaseClient.auth.onAuthStateChange((_event,session)=>{updateAuthUI(session?.user||null)});
+async function loadDailyTradingSettings(){
+ const status=$("dailySettingsStatus");if(!currentUser){status.textContent="Log in to save your personal trading limits. Auto Trading is OFF.";return}
+ try{
+  const {data,error}=await supabaseClient.from("member_trading_settings").select("daily_order_limit,daily_limit_mode,min_order_notional,default_leverage,auto_trading_enabled").eq("user_id",currentUser.id).maybeSingle();
+  if(error)throw error;
+  const d=data||{daily_order_limit:5,daily_limit_mode:"recommended",min_order_notional:5,default_leverage:10,auto_trading_enabled:false};
+  $("dailyOrderLimit").value=String(d.daily_order_limit);$("dailyLimitMode").value=d.daily_limit_mode;$("minimumOrderValue").value=String(d.min_order_notional);$("defaultLeverage").value=String(d.default_leverage);
+  status.textContent="Your daily entry limit: "+d.daily_order_limit+" · Minimum order: "+d.min_order_notional+" USDT · "+d.default_leverage+"× · Auto Trading "+(d.auto_trading_enabled?"ON":"OFF")+".";
+ }catch(e){status.textContent="Could not load settings: "+e.message}
+}
+$("dailyLimitMode").onchange=()=>{if($("dailyLimitMode").value==="recommended")$("dailyOrderLimit").value="5"};
+$("saveDailySettings").onclick=async()=>{
+ if(!currentUser){$("dailySettingsStatus").textContent="Please log in first.";return}
+ const limit=Number($("dailyOrderLimit").value),lev=Number($("defaultLeverage").value),mode=$("dailyLimitMode").value;
+ if(![2,5,10,20].includes(limit)||![1,2,3,5,10].includes(lev)){ $("dailySettingsStatus").textContent="Invalid setting.";return}
+ $("saveDailySettings").disabled=true;
+ try{
+  const {error}=await supabaseClient.from("member_trading_settings").upsert({user_id:currentUser.id,daily_order_limit:limit,daily_limit_mode:mode,min_order_notional:5,default_leverage:lev,auto_trading_enabled:false,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  if(error)throw error;
+  $("dailySettingsStatus").textContent="Saved: "+limit+" entry orders/day · Minimum order 5 USDT · "+lev+"×. Auto Trading remains OFF.";
+ }catch(e){$("dailySettingsStatus").textContent="Save failed: "+e.message}
+ finally{$("saveDailySettings").disabled=false}
+};
+$("disableAutoTrading").onclick=async()=>{
+ if(!currentUser){$("dailySettingsStatus").textContent="Please log in first.";return}
+ try{
+  const {error}=await supabaseClient.from("member_trading_settings").upsert({user_id:currentUser.id,daily_order_limit:Number($("dailyOrderLimit").value),daily_limit_mode:$("dailyLimitMode").value,min_order_notional:5,default_leverage:Number($("defaultLeverage").value),auto_trading_enabled:false,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  if(error)throw error;$("dailySettingsStatus").textContent="Auto Trading is OFF. Your saved limits remain preferences only.";
+ }catch(e){$("dailySettingsStatus").textContent=e.message}
+};
 async function binanceConnectionAction(action,payload={}){
  const {data:{session}}=await supabaseClient.auth.getSession();
  if(!session)throw new Error("Please log in first.");
