@@ -66,7 +66,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <form id="demoForm"><div class="formgrid"><div><label>PAIR</label><select id="demoSymbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option><option>SOLUSDT</option><option>XRPUSDT</option></select></div><div><label>DIRECTION</label><select id="demoSide"><option>BUY</option><option>SELL</option></select></div><div><label>ENTRY PRICE</label><input id="demoEntry" type="number" min="0.00000001" step="any" required></div><div><label>VIRTUAL QUANTITY</label><input id="demoQty" type="number" min="0.00000001" step="any" required></div></div><button class="greenbtn" style="margin-top:10px">OPEN PAPER TRADE</button></form><div id="demoMessage" class="small" role="status">Paper trading only. Open trades are saved privately.</div><div id="demoList" class="small">Loading your paper trades…</div></div>
 <div class="card"><div class="section-title">TRADING ACADEMY</div><p class="small">Educational lessons in English. More languages can be added after translation review.</p><div id="academyList" class="small">Loading lessons…</div></div>
 <div class="card"><div class="section-title">YOUR NOTIFICATIONS</div><div id="notificationList" class="small">Loading notifications…</div></div>
-<div class="card"><div class="section-title">JAMRUF AI ASSISTANT</div><p class="small">AI market explanations are being prepared. This assistant will explain indicator readings and risk concepts, not predict guaranteed profits or place trades.</p><div class="notice">AI provider credentials are not configured. No external AI requests are sent yet.</div><label style="margin-top:10px">ASK ABOUT A TRADING CONCEPT</label><input id="assistantQuestion" maxlength="300" placeholder="Example: What does ATR tell me?"><button type="button" id="assistantAsk" class="mutebtn" style="margin-top:8px">ASK</button><div id="assistantReply" class="small" role="status">AI Assistant will become available after secure provider setup.</div></div>
+<div class="card"><div class="section-title">JAMRUF AI ASSISTANT</div><p class="small">Ask about indicators, crypto concepts and risk management. The assistant is educational only and cannot place trades.</p><div class="notice">Secure server-side AI connection is installed. Add OPENAI_API_KEY in Supabase Edge Function Secrets to activate answers. Never put the key in this website.</div><label style="margin-top:10px">ASK ABOUT A TRADING CONCEPT</label><input id="assistantQuestion" maxlength="300" placeholder="Example: What does ATR tell me?"><button type="button" id="assistantAsk" class="mutebtn" style="margin-top:8px">ASK</button><div id="assistantReply" class="small" role="status">AI Assistant is awaiting its server-side API secret.</div></div>
 <div class="card"><div class="section-title">REFERRAL PROGRAM</div><p class="small">Generate your personal referral code and share it with a new member. Referrals are recorded as pending; rewards are not active and none are issued.</p><button type="button" id="getReferralCode" class="greenbtn">GET MY REFERRAL CODE</button><div id="referralInfo" class="small" style="margin-top:8px">Your code will appear here.</div><label style="margin-top:12px">HAVE A REFERRAL CODE?</label><input id="applyReferralCode" placeholder="JAM + 12 characters" maxlength="15"><button type="button" id="applyReferral" class="mutebtn" style="margin-top:8px">APPLY REFERRAL CODE</button><div id="referralMessage" class="small" role="status"></div><div id="referralStats" class="small"></div></div>
 <div class="card"><div class="section-title">DEMO LEADERBOARD</div><div id="demoLeaderboard" class="small">Loading verified demo rankings…</div></div>
 </div>
@@ -433,6 +433,20 @@ async function refreshAdminPaymentPanel(user){
   panel.hidden=false;panel.classList.remove("hidden");await loadPendingPayments();
  }catch(err){console.error("Admin payment access check failed:",err)}
 }
+
+$("assistantAsk").onclick=async()=>{
+ const button=$("assistantAsk"),question=$("assistantQuestion").value.trim();
+ if(!question){$("assistantReply").textContent="Please enter a question.";return}
+ button.disabled=true;button.textContent="THINKING…";$("assistantReply").textContent="Connecting securely to JAMRUF AI…";
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("jamruf-ai-assistant",{body:{question}});
+  if(error||!data?.ok)throw new Error(data?.error||error?.message||"AI request failed.");
+  $("assistantReply").textContent=data.answer+"\n\n"+data.disclaimer;
+ }catch(err){$("assistantReply").textContent=err.message||"AI service unavailable. Please try again."}
+ finally{button.disabled=false;button.textContent="ASK"}
+};
+$("assistantQuestion").addEventListener("keydown",e=>{if(e.key==="Enter")$("assistantAsk").click()});
+
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 $("paymentSubmit").onclick=submitPayment;
 $("refreshPayments").onclick=loadPendingPayments;
