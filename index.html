@@ -41,6 +41,17 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div style="align-self:end"><button id="go">SCAN TOP 200 COINS · BUY + SELL ↗</button></div></section>
 
 <section class="panel section hidden" id="futuresOptions"><div class="two"><div><label>FUTURES LEVERAGE (DISPLAY ONLY)</label><select id="leverage"><option>1x</option><option>2x</option><option>3x</option><option>5x</option><option>10x</option><option>20x</option></select><p class="small">Reference only. This page does not set leverage or place trades on Binance.</p></div><div class="metrics"><div class="metric"><span class="small">FUNDING RATE</span><b id="funding">—</b></div><div class="metric"><span class="small">OPEN INTEREST</span><b id="openInterest">—</b></div></div></div></section>
+<section class="panel section" id="binanceConnectPanel">
+<div class="section-title">Connect your Binance LIVE Futures account</div>
+<div class="notice">Use a dedicated API key with Futures trading permission only. Disable withdrawals and restrict the key to your server IP where possible. Your secret is sent only to the secured backend and is never displayed again.</div>
+<div class="formgrid" style="margin-top:12px">
+<div><label for="binanceApiKey">BINANCE API KEY</label><input id="binanceApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste API Key"></div>
+<div><label for="binanceApiSecret">BINANCE API SECRET</label><input id="binanceApiSecret" type="password" autocomplete="new-password" spellcheck="false" placeholder="Paste API Secret"></div>
+</div>
+<div class="two" style="margin-top:10px"><button id="binanceConnectBtn" class="greenbtn" type="button">VERIFY &amp; CONNECT LIVE FUTURES</button><button id="binanceDisconnectBtn" class="mutebtn" type="button">DISCONNECT BINANCE</button></div>
+<p id="binanceConnectionStatus" class="small" role="status">Checking connection status…</p>
+<label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input id="binanceConsent" type="checkbox" style="width:auto;min-height:0;margin-top:3px"> I authorize JAMRUF to securely store this API key for my account and use it only for the trading actions I separately enable.</label>
+</section>
 <div class="status"><span class="dot" id="dot"></span><span id="status">Connecting to Binance market data…</span><span id="updated" style="margin-left:auto"></span></div>
 <section class="panel section"><div class="head"><div><div class="section-title" id="chartTitle">LIVE BINANCE SPOT CHART</div><div class="small" id="chartPair">BTCUSDT · 5m</div></div><div class="chart-price" id="livePrice">Waiting for live price…</div></div><div id="liveChart"></div><div class="chart-foot" id="chartStatus">Connecting to WebSocket…</div></section>
 <section class="cards section" id="cards"><div class="card"><div class="small">CURRENT SIGNAL</div><div class="signal neutral">LOADING…</div></div><div class="card"><div class="small">ENTRY / STOP LOSS</div><div class="signal">—</div></div><div class="card"><div class="small">TAKE PROFIT 1 / 2</div><div class="signal">—</div></div></section>
@@ -298,7 +309,7 @@ function updateAuthUI(user=null){
  $("logoutBtn").classList.toggle("hidden",!logged);
  $("authMessage").textContent=logged?"Logged in as "+(currentUser.email||"member")+". Welcome to JAMRUF GET SIGNAL.":"Please log in or create an account to access trading signals.";
  if(logged){refreshSubscriptionUI(currentUser);refreshAdminPaymentPanel(currentUser)}else{subscriptionCheckSeq++;adminPaymentCheckSeq++;lastSubscriptionNotice="";clearTimeout(subscriptionExpiryTimer);subscriptionExpiryTimer=null;$("subscriptionPanel").classList.remove("hidden");$("subscriptionPanel").hidden=false;$("adminPaymentPanel").classList.add("hidden");$("adminPaymentPanel").hidden=true;}
- if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();setInterval(()=>{if(currentUser)loadPublicStats()},60000)}
+ if(logged){refreshBinanceConnection()} if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();setInterval(()=>{if(currentUser)loadPublicStats()},60000)}
  if(!logged){appStarted=false;clearInterval(refreshTimer);clearTimeout(reconnectTimer);if(ws){ws.onclose=null;ws.close();ws=null}}
 }
 async function refreshSubscriptionUI(user){
@@ -342,6 +353,35 @@ $("signupForm").onsubmit=async e=>{e.preventDefault();if($("signupPassword").val
 $("loginForm").onsubmit=async e=>{e.preventDefault();try{const {data,error}=await supabaseClient.auth.signInWithPassword({email:$("loginEmail").value,password:$("loginPassword").value});if(error)throw error;updateAuthUI(data.user);await loadPrivateStats();await checkBackendHealth()}catch(err){$("authMessage").textContent=err.message||"Login failed."}};
 $("logoutBtn").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){$("authMessage").textContent=error.message;return}updateAuthUI(null)};
 supabaseClient.auth.onAuthStateChange((_event,session)=>{updateAuthUI(session?.user||null)});
+async function binanceConnectionAction(action,payload={}){
+ const {data:{session}}=await supabaseClient.auth.getSession();
+ if(!session)throw new Error("Please log in first.");
+ const response=await fetch(SUPABASE_URL+"/functions/v1/binance-user-connection",{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action,...payload})});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||!result.ok)throw new Error(result.error||"Binance connection request failed.");
+ return result;
+}
+async function refreshBinanceConnection(){
+ const status=$("binanceConnectionStatus");if(!currentUser){status.textContent="Log in to connect your own Binance account.";return}
+ try{const d=await binanceConnectionAction("status");status.textContent=d.connected?"Binance LIVE Futures API connected · "+new Date(d.connected_at).toLocaleString():"No Binance API connected."; }
+ catch(e){status.textContent=e.message}
+}
+$("binanceConnectBtn").onclick=async()=>{
+ const key=$("binanceApiKey").value.trim(),secret=$("binanceApiSecret").value.trim();
+ if(!key||!secret){$("binanceConnectionStatus").textContent="Enter both API credentials.";return}
+ if(!$("binanceConsent").checked){$("binanceConnectionStatus").textContent="Please confirm the API storage authorization.";return}
+ $("binanceConnectBtn").disabled=true;$("binanceConnectionStatus").textContent="Verifying Binance LIVE Futures permissions…";
+ try{const d=await binanceConnectionAction("connect",{api_key:key,api_secret:secret});$("binanceApiKey").value="";$("binanceApiSecret").value="";$("binanceConnectionStatus").textContent=d.message+" Withdrawal permission is disabled."; }
+ catch(e){$("binanceConnectionStatus").textContent=e.message}
+ finally{$("binanceConnectBtn").disabled=false}
+};
+$("binanceDisconnectBtn").onclick=async()=>{
+ if(!confirm("Remove your saved Binance API credentials?"))return;
+ $("binanceDisconnectBtn").disabled=true;
+ try{await binanceConnectionAction("disconnect");$("binanceConnectionStatus").textContent="Binance API disconnected and saved credentials deleted."}
+ catch(e){$("binanceConnectionStatus").textContent=e.message}
+ finally{$("binanceDisconnectBtn").disabled=false}
+};
 async function submitPayment(){
  const txHash=$("txHash").value.trim();
  if(!/^0x[a-fA-F0-9]{64}$/.test(txHash)){$("paymentMessage").textContent="Enter a valid BEP20 transaction hash (0x followed by 64 hexadecimal characters).";return}
