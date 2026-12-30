@@ -390,7 +390,7 @@ $("saveDailySettings").onclick=async()=>{
  try{
   const {error}=await supabaseClient.from("member_trading_settings").upsert({user_id:currentUser.id,daily_order_limit:limit,daily_limit_mode:mode,min_order_notional:5,default_leverage:lev,trading_mode:tradingMode,trade_amount_usdt:tradeAmount,auto_trading_enabled:false,updated_at:new Date().toISOString()},{onConflict:"user_id"});
   if(error)throw error;
-  $("dailySettingsStatus").textContent="Saved: "+limit+" entry orders/day · Minimum order 5 USDT · "+lev+"×. Auto Trading remains OFF.";
+  $("dailySettingsStatus").textContent="Saved: "+limit+" entry orders/day · "+tradeAmount+" USDT per trade · "+tradingMode.toUpperCase()+(tradingMode==="futures"?" · "+lev+"× leverage":" · No leverage")+". Auto Trading remains OFF.";
  }catch(e){$("dailySettingsStatus").textContent="Save failed: "+e.message}
  finally{$("saveDailySettings").disabled=false}
 };
