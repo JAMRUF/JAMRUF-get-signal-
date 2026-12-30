@@ -1,0 +1,13 @@
+{
+ "id":"/JAMRUF-get-signal-/ai/",
+ "name":"JAMRUF AI — Crypto Intelligence",
+ "short_name":"JAMRUF AI",
+ "description":"Your crypto education and signal explanation assistant.",
+ "start_url":"/JAMRUF-get-signal-/ai/",
+ "scope":"/JAMRUF-get-signal-/ai/",
+ "display":"standalone",
+ "background_color":"#07111f",
+ "theme_color":"#07111f",
+ "orientation":"portrait",
+ "icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
