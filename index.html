@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07111f"><title>JAMRUF CRYPTO GET SIGNAL</title>
+<meta name="theme-color" content="#07111f"><meta name="referrer" content="strict-origin-when-cross-origin"><title>JAMRUF CRYPTO GET SIGNAL</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#07111f;--panel:#102039;--line:#29415e;--muted:#9aabc0;--green:#39d6a5;--red:#ff6b81;--blue:#60a5fa;--amber:#f2c66d}
@@ -48,7 +48,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <section class="panel section"><div class="section-title">Recent signal checks (this browser session)</div><div id="history" class="small">Checks will appear after market data loads.</div></section>
 
 <section class="panel section" id="subscriptionPanel"><div class="section-title">Subscription &amp; payment</div><div class="two"><div><span class="badge">7-DAY FREE TRIAL</span><h2>USD 10 / month</h2><p class="small">After the 7-day trial, an active subscription is required for subscriber-only features.</p><p><b>Payment network:</b> USDT · BEP20 (BNB Smart Chain)</p><p class="small">Submit your BEP20 transaction hash. An administrator will verify the transfer before activating your subscription.</p></div><div><label>PAYMENT TRANSACTION HASH</label><input id="txHash" autocomplete="off" placeholder="0x + 64 hexadecimal characters"><button id="paymentSubmit" class="greenbtn" style="margin-top:10px">SUBMIT PAYMENT FOR REVIEW</button><p id="paymentMessage" class="small" role="status">Payment is reviewed manually. Email confirmation is optional and may not be available.</p></div></div></section>
-<section class="panel section hidden" id="adminPaymentPanel" hidden><div class="section-title">Admin · Payment approvals</div><div class="head"><p class="small">Review each transfer before approving. Approval activates 30 days of access and emails the customer's registered address.</p><button id="refreshPayments" type="button" class="mutebtn" style="width:auto">REFRESH</button></div><div id="adminPaymentMessage" class="small" role="status"></div><div id="pendingPayments" class="small">Loading payment submissions…</div></section>
+<section class="panel section hidden" id="adminPaymentPanel" hidden><div class="section-title">Admin · Payment approvals</div><div class="head"><p class="small">Review each transfer before approving. Approval activates 30 days of access. Email delivery is attempted only when its provider is configured.</p><button id="refreshPayments" type="button" class="mutebtn" style="width:auto">REFRESH</button></div><div id="adminPaymentMessage" class="small" role="status"></div><div id="pendingPayments" class="small">Loading payment submissions…</div></section>
 <section class="panel section" id="ultimateHub">
 <div class="section-title">JAMRUF ULTIMATE HUB</div>
 <div class="cards">
@@ -69,19 +69,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/*
-BACKEND CONFIGURATION
-1) Deploy a secure HTTPS backend and set API_BASE below.
-2) Required endpoints:
-POST /api/auth/signup {name,email,password} -> {token}
-POST /api/auth/login {email,password} -> {token}
-GET /api/stats/overall PUBLIC -> {total_registered_users,total_closed_trades,win_rate}
-GET /api/me/stats AUTH -> {closed_trades,win_rate}
-GET /api/me/winning-trades AUTH -> {trades:[{market,symbol,side,entry_price,exit_price,result}]}
-The public endpoint must expose aggregate values only, never personal data.
-The backend must derive subscriber identity from the verified token.
-Never place database service-role keys or Binance private keys in this HTML.
-*/
+
 const SUPABASE_URL="https://dchwpuehtlogkyoaahuj.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_xii5Sur-ZpxouSM_sqRE6A_o4HZbhXS";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
@@ -281,8 +269,6 @@ async function loadSignal(){
 function restartRefresh(){clearInterval(refreshTimer);const ms=Number($("interval").value);if(ms>0)refreshTimer=setInterval(loadSignal,ms)}
 function marketChanged(){ $("market").value="spot";connectSocket();loadSignal()}
 function authMode(signup){$("signupForm").classList.toggle("hidden",!signup);$("loginForm").classList.toggle("hidden",signup);$("showSignup").classList.toggle("active",signup);$("showSignup").classList.toggle("mutebtn",!signup);$("showLogin").classList.toggle("active",!signup);$("showLogin").classList.toggle("mutebtn",signup)}
-async function api(path,options={}){throw Error("Legacy custom API disabled; use Supabase Auth.");}
-function authHeaders(){return {}}
 function updateAuthUI(user=null){
  currentUser=user||null;
  const logged=!!currentUser;
