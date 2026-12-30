@@ -19,7 +19,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 @media(max-width:850px){.controls{grid-template-columns:1fr 1fr 1fr}.stats{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}@media(max-width:580px){.controls,.cards,.formgrid,.two{grid-template-columns:1fr}}
 </style></head>
 <body><main>
-<div class="top"><div class="brand">JAMRUF <span>CRYPTO GET SIGNAL</span></div><a href="./ai/" target="_blank" rel="noopener" style="color:#9ccaff;text-decoration:none;border:1px solid #40536c;border-radius:9px;padding:9px 12px;background:#14243a;font-weight:800">OPEN JAMRUF AI ↗</a><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label for="languageSelect" style="margin:0">LANGUAGE</label><select id="languageSelect" aria-label="Choose language" style="width:auto;min-width:145px"><option value="en">English</option><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option><option value="ar">العربية</option><option value="ru">Русский</option><option value="si">සිංහල</option><option value="zh">中文</option></select><div class="badge">BINANCE SPOT ONLY</div></div></div>
+<div class="top"><div class="brand">JAMRUF <span>CRYPTO GET SIGNAL</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label for="languageSelect" style="margin:0">LANGUAGE</label><select id="languageSelect" aria-label="Choose language" style="width:auto;min-width:145px"><option value="en">English</option><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option><option value="ar">العربية</option><option value="ru">Русский</option><option value="si">සිංහල</option><option value="zh">中文</option></select><div class="badge">BINANCE SPOT ONLY</div></div></div>
 
 <section class="panel section" id="authPanel">
 <div class="section-title">Member Login / Sign Up</div><p class="small">Create an account or log in with your email.</p>
@@ -47,29 +47,18 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <section class="panel section"><div class="section-title">Technical indicator confirmation</div><div class="small">31 indicator families · Trend · Momentum · Volume · Volatility · Price Action · Group-balanced scoring</div><div class="tablewrap"><table><thead><tr><th>Indicator</th><th>Latest value</th><th>Reading</th></tr></thead><tbody id="ind"><tr><td colspan="3">Waiting for data.</td></tr></tbody></table></div></section>
 <section class="panel section"><div class="section-title">Recent signal checks (this browser session)</div><div id="history" class="small">Checks will appear after market data loads.</div></section>
 
-<section class="panel section"><div class="section-title">Public &amp; Subscriber Statistics</div><div class="notice">Total registered members, total closed trades and overall win rate are public aggregate statistics. Your personal trades and personal win rate are private to your logged-in account.</div>
-<div class="stats">
-<div class="stat"><span class="small">TOTAL REGISTERED MEMBERS · PUBLIC</span><strong id="totalMembers">—</strong></div>
-<div class="stat"><span class="small">ALL USERS CLOSED TRADES</span><strong id="allTrades">—</strong></div>
-<div class="stat"><span class="small">ALL USERS WIN RATE</span><strong id="allWinRate">—</strong></div>
-<div class="stat"><span class="small">YOUR CLOSED TRADES</span><strong id="myTrades">—</strong></div>
-<div class="stat"><span class="small">YOUR WIN RATE</span><strong id="myWinRate">—</strong></div></div>
-<div class="section"><div class="section-title">Your winning trades</div><div class="tablewrap"><table><thead><tr><th>Market</th><th>Pair</th><th>Direction</th><th>Entry</th><th>Exit</th><th>Result</th></tr></thead><tbody id="myWins"><tr><td colspan="6">Log in to view your own winning trades.</td></tr></tbody></table></div></div></section>
-
-<section class="panel section" id="subscriptionPanel"><div class="section-title">Subscription &amp; payment</div><div class="two"><div><span class="badge">7-DAY FREE TRIAL</span><h2>USD 10 / month</h2><p class="small">After the 7-day trial, an active subscription is required for subscriber-only features.</p><p><b>Payment network:</b> USDT · BEP20 (BNB Smart Chain)</p><p class="small">Submit your BEP20 transaction hash. An administrator will verify the transfer before activating your subscription.</p></div><div><label>PAYMENT TRANSACTION HASH</label><input id="txHash" autocomplete="off" placeholder="0x + 64 hexadecimal characters"><button id="paymentSubmit" class="greenbtn" style="margin-top:10px">SUBMIT PAYMENT FOR REVIEW</button><p id="paymentMessage" class="small" role="status">Confirmation will be emailed to your registered account email after admin approval.</p></div></div></section>
+<section class="panel section" id="subscriptionPanel"><div class="section-title">Subscription &amp; payment</div><div class="two"><div><span class="badge">7-DAY FREE TRIAL</span><h2>USD 10 / month</h2><p class="small">After the 7-day trial, an active subscription is required for subscriber-only features.</p><p><b>Payment network:</b> USDT · BEP20 (BNB Smart Chain)</p><p class="small">Submit your BEP20 transaction hash. An administrator will verify the transfer before activating your subscription.</p></div><div><label>PAYMENT TRANSACTION HASH</label><input id="txHash" autocomplete="off" placeholder="0x + 64 hexadecimal characters"><button id="paymentSubmit" class="greenbtn" style="margin-top:10px">SUBMIT PAYMENT FOR REVIEW</button><p id="paymentMessage" class="small" role="status">Payment is reviewed manually. Email confirmation is optional and may not be available.</p></div></div></section>
 <section class="panel section hidden" id="adminPaymentPanel" hidden><div class="section-title">Admin · Payment approvals</div><div class="head"><p class="small">Review each transfer before approving. Approval activates 30 days of access and emails the customer's registered address.</p><button id="refreshPayments" type="button" class="mutebtn" style="width:auto">REFRESH</button></div><div id="adminPaymentMessage" class="small" role="status"></div><div id="pendingPayments" class="small">Loading payment submissions…</div></section>
 <section class="panel section" id="ultimateHub">
 <div class="section-title">JAMRUF ULTIMATE HUB</div>
 <div class="cards">
 <div class="card"><div class="section-title">DEMO TRADING</div><p class="small">Practice with virtual trades. No real funds or Binance orders.</p>
 <form id="demoForm"><div class="formgrid"><div><label>PAIR</label><select id="demoSymbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option><option>SOLUSDT</option><option>XRPUSDT</option></select></div><div><label>DIRECTION</label><select id="demoSide"><option>BUY</option><option>SELL</option></select></div><div><label>ENTRY PRICE</label><input id="demoEntry" type="number" min="0.00000001" step="any" required></div><div><label>VIRTUAL QUANTITY</label><input id="demoQty" type="number" min="0.00000001" step="any" required></div></div><button class="greenbtn" style="margin-top:10px">OPEN PAPER TRADE</button></form><div id="demoMessage" class="small" role="status">Paper trading only. Open trades are saved privately.</div><div id="demoList" class="small">Loading your paper trades…</div></div>
-<div class="card"><div class="section-title">TRADING ACADEMY</div><p class="small">Educational lessons in English. More languages can be added after translation review.</p><div id="academyList" class="small">Loading lessons…</div></div>
+<div class="card"><div class="section-title">TRADING ACADEMY</div><p class="small">Educational lessons in the selected website language.</p><div id="academyList" class="small">Loading lessons…</div></div>
 <div class="card"><div class="section-title">YOUR NOTIFICATIONS</div><div id="notificationList" class="small">Loading notifications…</div></div>
-<div class="card"><div class="section-title">JAMRUF AI ASSISTANT</div><p class="small">Ask about indicators, crypto concepts and risk management. The assistant is educational only and cannot place trades.</p><div class="notice">Secure server-side AI connection is installed. Add OPENAI_API_KEY in Supabase Edge Function Secrets to activate answers. Never put the key in this website.</div><label style="margin-top:10px">ASK ABOUT A TRADING CONCEPT</label><input id="assistantQuestion" maxlength="300" placeholder="Example: What does ATR tell me?"><button type="button" id="assistantAsk" class="mutebtn" style="margin-top:8px">ASK</button><div id="assistantReply" class="small" role="status">AI Assistant is awaiting its server-side API secret.</div></div>
-<div class="card"><div class="section-title">REFERRAL PROGRAM</div><p class="small">Generate your personal referral code and share it with a new member. Referrals are recorded as pending; rewards are not active and none are issued.</p><button type="button" id="getReferralCode" class="greenbtn">GET MY REFERRAL CODE</button><div id="referralInfo" class="small" style="margin-top:8px">Your code will appear here.</div><label style="margin-top:12px">HAVE A REFERRAL CODE?</label><input id="applyReferralCode" placeholder="JAM + 12 characters" maxlength="15"><button type="button" id="applyReferral" class="mutebtn" style="margin-top:8px">APPLY REFERRAL CODE</button><div id="referralMessage" class="small" role="status"></div><div id="referralStats" class="small"></div></div>
 <div class="card"><div class="section-title">DEMO LEADERBOARD</div><div id="demoLeaderboard" class="small">Loading verified demo rankings…</div></div>
 </div>
-<div class="notice section">Leaderboard uses server-verified closed demo trades only. Demo results are not real trading performance. AI Assistant and push notifications require separate provider setup.</div>
+<div class="notice section">Leaderboard uses server-verified closed demo trades only. Demo results are not real trading performance. Only in-app notifications are currently provided. Browser push notifications are not available.</div>
 </section>
 <section class="panel section"><div class="section-title">Risk disclaimer</div><p class="note">JAMRUF GET SIGNAL provides technical market information for educational purposes only, not financial advice. Indicator alignment is not a probability of winning and does not guarantee profits or any success rate. Crypto trading involves substantial risk. Verify prices, fees, funding, liquidity and signals independently. This page uses Binance public market data only and does not place trades or access exchange accounts.</p></section>
 <section class="panel section"><div class="section-title">Customer Support</div><div class="supportlinks"><a href="mailto:mohamedjamees89@gmail.com?subject=JAMRUF%20CRYPTO%20Support">✉ mohamedjamees89@gmail.com</a><a href="https://wa.me/94784572777" target="_blank" rel="noopener">WhatsApp: +94 78 457 2777</a></div></section>
@@ -308,7 +297,7 @@ function updateAuthUI(user=null){
  $("logoutBtn").classList.toggle("hidden",!logged);
  $("authMessage").textContent=logged?"Logged in as "+(currentUser.email||"member")+". Welcome to JAMRUF GET SIGNAL.":"Please log in or create an account to access trading signals.";
  if(logged){refreshSubscriptionUI(currentUser);refreshAdminPaymentPanel(currentUser)}else{subscriptionCheckSeq++;adminPaymentCheckSeq++;lastSubscriptionNotice="";clearTimeout(subscriptionExpiryTimer);subscriptionExpiryTimer=null;$("subscriptionPanel").classList.remove("hidden");$("subscriptionPanel").hidden=false;$("adminPaymentPanel").classList.add("hidden");$("adminPaymentPanel").hidden=true;}
- if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadPublicStats();loadPrivateStats();loadUltimateHub();loadReferralInfo();setInterval(()=>{if(currentUser){loadPublicStats();loadUltimateHub();loadReferralInfo()}},60000)}
+ if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh();loadUltimateHub();setInterval(()=>{if(currentUser)loadUltimateHub()},60000)}
  if(!logged){appStarted=false;clearInterval(refreshTimer);clearTimeout(reconnectTimer);if(ws){ws.onclose=null;ws.close();ws=null}}
 }
 async function refreshSubscriptionUI(user){
@@ -368,22 +357,10 @@ async function loadUltimateHub(){
 }
 $("demoForm").onsubmit=async e=>{e.preventDefault();const {data:{user}}=await supabaseClient.auth.getUser();if(!user)return;const entry=Number($("demoEntry").value),qty=Number($("demoQty").value);if(!Number.isFinite(entry)||entry<=0||!Number.isFinite(qty)||qty<=0){$("demoMessage").textContent="Enter positive entry and quantity values.";return}const {error}=await supabaseClient.from("demo_trades").insert({user_id:user.id,symbol:$("demoSymbol").value,side:$("demoSide").value,entry_price:entry,quantity:qty,status:"OPEN"});if(error){$("demoMessage").textContent="Paper trade could not be opened: "+error.message;return}$("demoMessage").textContent="Paper trade opened. No real order was sent.";e.target.reset();loadUltimateHub()};
 
-async function loadReferralInfo(){
- const {data:{user}}=await supabaseClient.auth.getUser();if(!user)return;
- const {data,error}=await supabaseClient.functions.invoke("referral-manager",{body:{action:"my_referrals"}});
- if(error||!data?.ok){$("referralStats").textContent="Referral list is temporarily unavailable.";return}
- const list=data.referrals||[];
- $("referralStats").innerHTML="<p><b>Referrals:</b> "+list.length+"</p>"+(list.map(x=>'<div class="historyrow"><span>'+escapeHTML(x.status)+'</span><span>'+escapeHTML(new Date(x.created_at).toLocaleDateString())+'</span></div>').join("")||"No referrals yet.");
-}
-$("getReferralCode").onclick=async()=>{const b=$("getReferralCode");b.disabled=true;$("referralMessage").textContent="Creating your code…";try{const {data,error}=await supabaseClient.functions.invoke("referral-manager",{body:{action:"get_code"}});if(error||!data?.ok)throw new Error(data?.error||error?.message||"Could not create code");$("referralInfo").innerHTML="<b>"+escapeHTML(data.code)+"</b> <button type=\"button\" id=\"copyReferralCode\" class=\"mutebtn\" style=\"width:auto;min-height:30px;padding:4px 8px\">COPY</button>";$("copyReferralCode").onclick=async()=>{try{await navigator.clipboard.writeText(data.code);$("referralMessage").textContent="Referral code copied."}catch{$("referralMessage").textContent="Copy unavailable. Select and copy the code."}};$("referralMessage").textContent="Share this code with a new member. Rewards are not enabled."; }catch(e){$("referralMessage").textContent=e.message}finally{b.disabled=false}};
-$("applyReferral").onclick=async()=>{const b=$("applyReferral"),code=$("applyReferralCode").value.trim();b.disabled=true;$("referralMessage").textContent="Applying code…";try{const {data,error}=await supabaseClient.functions.invoke("referral-manager",{body:{action:"apply_code",code}});if(error||!data?.ok)throw new Error(data?.error||error?.message||"Could not apply code");$("referralMessage").textContent=data.message;$("applyReferralCode").value="";loadReferralInfo()}catch(e){$("referralMessage").textContent=e.message}finally{b.disabled=false}};
-
-async function loadPublicStats(){$("totalMembers").textContent="—";$("allTrades").textContent="—";$("allWinRate").textContent="—"}
-async function loadPrivateStats(){const {data:{session}}=await supabaseClient.auth.getSession();if(!session){$("myTrades").textContent="—";$("myWinRate").textContent="—";$("myWins").innerHTML='<tr><td colspan="6">Log in to view your own private winning trades.</td></tr>';return}$("myTrades").textContent="—";$("myWinRate").textContent="—";$("myWins").innerHTML='<tr><td colspan="6">Account authenticated. Private trade statistics will be connected separately.</td></tr>'}
 function authMode(signup){$("signupForm").classList.toggle("hidden",!signup);$("loginForm").classList.toggle("hidden",signup);$("showSignup").classList.toggle("active",signup);$("showSignup").classList.toggle("mutebtn",!signup);$("showLogin").classList.toggle("active",!signup);$("showLogin").classList.toggle("mutebtn",signup)}
 $("showLogin").onclick=()=>authMode(false);$("showSignup").onclick=()=>authMode(true);
-$("signupForm").onsubmit=async e=>{e.preventDefault();if($("signupPassword").value!==$("signupConfirm").value){$("authMessage").textContent="Passwords do not match.";return}try{const {data,error}=await supabaseClient.auth.signUp({email:$("signupEmail").value,password:$("signupPassword").value,options:{data:{full_name:$("signupName").value}}});if(error)throw error;if(data.session){updateAuthUI(data.user);await loadPrivateStats();}else{$("authMessage").textContent="Account created. Check your email to confirm, then log in."}}catch(err){$("authMessage").textContent=err.message||"Sign up failed."}};
-$("loginForm").onsubmit=async e=>{e.preventDefault();try{const {data,error}=await supabaseClient.auth.signInWithPassword({email:$("loginEmail").value,password:$("loginPassword").value});if(error)throw error;updateAuthUI(data.user);await loadPrivateStats();}catch(err){$("authMessage").textContent=err.message||"Login failed."}};
+$("signupForm").onsubmit=async e=>{e.preventDefault();if($("signupPassword").value!==$("signupConfirm").value){$("authMessage").textContent="Passwords do not match.";return}try{const {data,error}=await supabaseClient.auth.signUp({email:$("signupEmail").value,password:$("signupPassword").value,options:{data:{full_name:$("signupName").value}}});if(error)throw error;if(data.session){updateAuthUI(data.user);}else{$("authMessage").textContent="Account created. Check your email to confirm, then log in."}}catch(err){$("authMessage").textContent=err.message||"Sign up failed."}};
+$("loginForm").onsubmit=async e=>{e.preventDefault();try{const {data,error}=await supabaseClient.auth.signInWithPassword({email:$("loginEmail").value,password:$("loginPassword").value});if(error)throw error;updateAuthUI(data.user);}catch(err){$("authMessage").textContent=err.message||"Login failed."}};
 $("logoutBtn").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error){$("authMessage").textContent=error.message;return}updateAuthUI(null)};
 supabaseClient.auth.onAuthStateChange((_event,session)=>{updateAuthUI(session?.user||null)});
 async function submitPayment(){
@@ -393,7 +370,7 @@ async function submitPayment(){
  try{
   const {data,error}=await supabaseClient.functions.invoke("payment-manager",{body:{action:"submit",tx_hash:txHash}});
   if(error)throw error;if(!data?.ok)throw new Error(data?.error||"Payment submission failed.");
-  $("txHash").value="";$("paymentMessage").textContent="Payment submitted successfully (reference #"+data.payment.id+"). Please wait for admin review. A confirmation email will be sent after approval.";
+  $("txHash").value="";$("paymentMessage").textContent="Payment submitted successfully (reference #"+data.payment.id+"). Please wait for administrator review. Email confirmation may not be available.";
  }catch(err){$("paymentMessage").textContent=err.message||"Could not submit payment. Please try again."}
  finally{$("paymentSubmit").disabled=false}
 }
@@ -409,14 +386,14 @@ async function loadPendingPayments(){
  }catch(err){$("pendingPayments").textContent=err.message||"Could not load payments."}
 }
 async function approvePayment(paymentId){
- if(!confirm("Approve payment #"+paymentId+"? This activates 30 days of access and sends a confirmation email."))return;
+ if(!confirm("Approve payment #"+paymentId+"? This activates 30 days of subscription access. Email delivery is optional."))return;
  $("adminPaymentMessage").textContent="Approving payment…";
  try{
   const {data,error}=await supabaseClient.functions.invoke("payment-manager",{body:{action:"approve",payment_id:paymentId}});
   if(error)throw error;if(!data?.ok)throw new Error(data?.error||"Approval failed.");
-  $("adminPaymentMessage").textContent=data.already_sent?"This payment was already approved and its email was sent.":"Payment approved. Confirmation email sent to "+data.recipient+".";
+  $("adminPaymentMessage").textContent=data.already_sent?"This payment was already approved.":data.email_sent?"Payment approved. Confirmation email sent to "+data.recipient+".":"Payment approved and 30-day access activated. Email was not sent: "+(data.email_error||"email service is not configured.");
   await loadPendingPayments();
- }catch(err){$("adminPaymentMessage").textContent=err.message||"Approval failed. Check email settings and retry."}
+ }catch(err){$("adminPaymentMessage").textContent=err.message||"Approval failed. Check the payment status before retrying."}
 }
 async function refreshAdminPaymentPanel(user){
  const seq=++adminPaymentCheckSeq,panel=$("adminPaymentPanel");
@@ -429,19 +406,6 @@ async function refreshAdminPaymentPanel(user){
   panel.hidden=false;panel.classList.remove("hidden");await loadPendingPayments();
  }catch(err){console.error("Admin payment access check failed:",err)}
 }
-
-$("assistantAsk").onclick=async()=>{
- const button=$("assistantAsk"),question=$("assistantQuestion").value.trim();
- if(!question){$("assistantReply").textContent="Please enter a question.";return}
- button.disabled=true;button.textContent="THINKING…";$("assistantReply").textContent="Connecting securely to JAMRUF AI…";
- try{
-  const {data,error}=await supabaseClient.functions.invoke("jamruf-ai-assistant",{body:{question}});
-  if(error||!data?.ok)throw new Error(data?.error||error?.message||"AI request failed.");
-  $("assistantReply").textContent=data.answer+"\n\n"+data.disclaimer;
- }catch(err){$("assistantReply").textContent=err.message||"AI service unavailable. Please try again."}
- finally{button.disabled=false;button.textContent="ASK"}
-};
-$("assistantQuestion").addEventListener("keydown",e=>{if(e.key==="Enter")$("assistantAsk").click()});
 
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 $("paymentSubmit").onclick=submitPayment;
