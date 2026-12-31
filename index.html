@@ -256,36 +256,51 @@ async function loadSignal(){
    if(candleSeries)candleSeries.setData(best.raw.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));
    $("livePrice").textContent=fmt(best.price);$("chartPair").textContent=best.symbol+" · "+$("tf").value;$("updated").textContent="Updated "+new Date().toLocaleTimeString();$("chartStatus").textContent="Top qualifying BUY/SELL pair; live WebSocket updates active.";
    const isBuy=best.side==="BUY",oldStopDistance=1.5*best.atr,entryDistance=oldStopDistance*1.2,newStopDistance=oldStopDistance*1.2,targetDistance=newStopDistance*1.4,entry=best.price+(isBuy?-1:1)*entryDistance,sl=entry+(isBuy?-1:1)*newStopDistance,tp=entry+(isBuy?1:-1)*targetDistance;
-   // Re-entry state machine: active trade -> stop-loss crossed -> wait for 20% move beyond prior stop -> new signal.
-   // This is signal-only monitoring; it cannot confirm an exchange fill or an actual Binance stop execution.
-   const reentryKey="jamruf-reentry-v2:"+best.symbol+":"+ $("tf").value+":"+best.side;
+   // Fixed-stop re-entry state machine. Keep each generated stop fixed until it is crossed;
+   // then require an additional 20% adverse move from that exact stop before allowing re-entry.
+   // Signal-only: browser price observation is not proof of an exchange fill or executed stop.
+   const reentryKey="jamruf-reentry-v3:"+best.symbol+":"+$("tf").value+":"+best.side;
    let reentryState=null;
    try{reentryState=JSON.parse(localStorage.getItem(reentryKey)||"null")}catch(_){reentryState=null}
-   if(reentryState&&Number.isFinite(Number(reentryState.stop))){
+   let allowSignal=false;
+   if(!reentryState||!Number.isFinite(Number(reentryState.stop))){
+    allowSignal=true;
+   }else{
     const previousStop=Number(reentryState.stop);
-    if(reentryState.phase!=="waiting_reentry"){
-     const stopTouched=isBuy?best.price<=previousStop:best.price>=previousStop;
-     if(stopTouched){
-      reentryState={...reentryState,phase:"waiting_reentry",stopHitObservedAt:Date.now(),stopHitObservedPrice:best.price};
-      localStorage.setItem(reentryKey,JSON.stringify(reentryState));
-     }else{
-      $("cards").innerHTML=`<div class="card"><div class="small">PREVIOUS SIGNAL ACTIVE · ${best.symbol} · ${best.side}</div><div class="signal neutral">WAITING FOR PREVIOUS STOP-LOSS</div><div class="small">Previous stop-loss: ${fmt(previousStop)} · Current price: ${fmt(best.price)}</div><div class="small">A new entry is blocked until price first reaches the previous stop-loss.</div><div class="small">Signal monitoring only; exchange execution is not verified.</div></div>`;
-      $("ind").innerHTML='<tr><td colspan="3">Waiting for previous stop-loss threshold.</td></tr>';
-      setStatus("Re-entry blocked: previous stop-loss has not been reached.","bad");
-      return;
-     }
-    }
     if(reentryState.phase==="waiting_reentry"){
-     const triggerPrice=previousStop*(isBuy?0.8:1.2),triggered=isBuy?best.price<=triggerPrice:best.price>=triggerPrice;
+     const triggerPrice=previousStop*(isBuy?0.8:1.2);
+     const triggered=isBuy?best.price<=triggerPrice:best.price>=triggerPrice;
      if(!triggered){
-      $("cards").innerHTML=`<div class="card"><div class="small">RE-ENTRY WAITING · ${best.symbol} · ${best.side}</div><div class="signal neutral">WAIT FOR 20% PRICE MOVE</div><div class="small">Previous stop-loss: ${fmt(previousStop)} · Re-entry trigger: ${fmt(triggerPrice)}</div><div class="small">Current price: ${fmt(best.price)}. The new entry signal is blocked until the 20% threshold is reached.</div><div class="small">Signal monitoring only; exchange execution is not verified.</div></div>`;
+      $("cards").innerHTML=`<div class="card"><div class="small">RE-ENTRY WAITING · ${best.symbol} · ${best.side}</div><div class="signal neutral">WAIT FOR 20% PRICE MOVE</div><div class="small">Previous stop-loss: ${fmt(previousStop)} · Re-entry trigger: ${fmt(triggerPrice)}</div><div class="small">Current price: ${fmt(best.price)}. New entry remains blocked until the 20% threshold is reached.</div><div class="small">Signal monitoring only; exchange execution is not verified.</div></div>`;
       $("ind").innerHTML='<tr><td colspan="3">Waiting for 20% move beyond previous stop-loss.</td></tr>';
       setStatus("Re-entry blocked: waiting for 20% move beyond previous stop-loss.","bad");
       return;
      }
+     allowSignal=true;
+    }else{
+     const stopTouched=isBuy?best.price<=previousStop:best.price>=previousStop;
+     if(!stopTouched){
+      $("cards").innerHTML=`<div class="card"><div class="small">PREVIOUS SIGNAL ACTIVE · ${best.symbol} · ${best.side}</div><div class="signal neutral">PREVIOUS STOP-LOSS PROTECTED</div><div class="small">Fixed previous stop-loss: ${fmt(previousStop)} · Current price: ${fmt(best.price)}</div><div class="small">The saved stop-loss will not move during repeated scans.</div><div class="small">Signal monitoring only; exchange execution is not verified.</div></div>`;
+      $("ind").innerHTML='<tr><td colspan="3">Monitoring fixed previous stop-loss.</td></tr>';
+      setStatus("Existing signal active: fixed stop-loss is being monitored.","ok");
+      return;
+     }
+     reentryState={...reentryState,phase:"waiting_reentry",stopHitObservedAt:Date.now(),stopHitObservedPrice:best.price};
+     localStorage.setItem(reentryKey,JSON.stringify(reentryState));
+     const triggerPrice=previousStop*(isBuy?0.8:1.2);
+     const triggered=isBuy?best.price<=triggerPrice:best.price>=triggerPrice;
+     if(!triggered){
+      $("cards").innerHTML=`<div class="card"><div class="small">STOP-LOSS OBSERVED · ${best.symbol} · ${best.side}</div><div class="signal neutral">WAIT FOR ADDITIONAL 20%</div><div class="small">Previous stop-loss: ${fmt(previousStop)} · Re-entry trigger: ${fmt(triggerPrice)}</div><div class="small">Current price: ${fmt(best.price)}. New entry remains blocked.</div></div>`;
+      $("ind").innerHTML='<tr><td colspan="3">Stop-loss level observed; waiting for additional 20% move.</td></tr>';
+      setStatus("Stop-loss level observed: waiting for additional 20% move.","bad");
+      return;
+     }
+     allowSignal=true;
     }
    }
-   localStorage.setItem(reentryKey,JSON.stringify({phase:"active",stop:sl,savedAt:Date.now(),signalPrice:best.price,side:best.side,symbol:best.symbol,timeframe:$("tf").value}));
+   if(allowSignal){
+    localStorage.setItem(reentryKey,JSON.stringify({phase:"active",stop:sl,savedAt:Date.now(),signalPrice:best.price,side:best.side,symbol:best.symbol,timeframe:$("tf").value}));
+   }
    $("cards").innerHTML=`<div class="card"><div class="small">TOP ${best.side} SIGNAL · ${best.symbol} · ${isBuy?"SPOT BUY":"SPOT SELL"}</div><div class="signal ${isBuy?"buy":"sell"}">${best.side}</div><div class="small">${isBuy?"Bullish":"Bearish"} indicator agreement: ${best.score}% (${isBuy?best.up:best.down} aligned groups · ${best.total} active groups)</div><div class="small">Highest-ranked qualifying directional signal among the top 200 eligible pairs. Score is the average directional agreement across active indicator groups, preventing large groups from dominating. Requires 200 fully closed ${$("tf").value} candles per pair.</div><div class="small">Indicator agreement is NOT win probability.</div></div><div class="card"><div class="small">ENTRY PRICE · OLD STOP DISTANCE +20%</div><div class="signal">${fmt(entry)}</div><div class="small">Protective stop loss: ${fmt(sl)} (new stop distance +20%)</div><div class="small">ATR(14): ${fmt(best.atr)}</div></div><div class="card"><div class="small">TAKE PROFIT TARGET · STOP DISTANCE +40%</div><div class="signal">${fmt(tp)}</div><div class="small">TP: ${fmt(tp)} (1.4 × new stop distance)</div></div>`;
    renderIndicators(best.checks.map(x=>[x.name,x.val,x.up?"Bullish":x.down?"Bearish":"Neutral"]));
    addHistory(best.symbol+" "+$("tf").value+" "+best.side+" · "+best.score+"% "+(isBuy?"bullish":"bearish")+" alignment");
