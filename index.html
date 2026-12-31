@@ -32,7 +32,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div id="appContent" class="hidden" hidden aria-hidden="true" inert>
 
 
-<h1>Trading signals at a glance.</h1><p class="sub">Binance Spot only · Live market data · 5m / 15m timeframes</p>
+<h1>Trading signals at a glance.</h1><p class="sub">Binance Spot only · Live market data · 1m / 5m / 15m timeframes</p>
 <section class="panel controls">
 <input id="market" type="hidden" value="spot"><div><label>MARKET</label><div class="badge">BINANCE SPOT ONLY</div></div>
 <div><label>CRYPTO PAIR</label><select id="symbol"><option>BTCUSDT</option></select></div>
@@ -50,7 +50,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <section class="panel section" id="subscriptionPanel"><div class="section-title">Subscription &amp; payment</div><div class="two"><div><span class="badge">7-DAY FREE TRIAL</span><h2>USD 10 / month</h2><p class="small">After the 7-day trial, an active subscription is required for subscriber-only features.</p><p><b>Payment network:</b> USDT · BEP20 (BNB Smart Chain)</p><p class="small">Submit your BEP20 transaction hash. An administrator will verify the transfer before activating your subscription.</p></div><div><label>PAYMENT TRANSACTION HASH</label><input id="txHash" autocomplete="off" placeholder="0x + 64 hexadecimal characters"><button id="paymentSubmit" class="greenbtn" style="margin-top:10px">SUBMIT PAYMENT FOR REVIEW</button><p id="paymentMessage" class="small" role="status">Payment is reviewed manually. Email confirmation is optional and may not be available.</p></div></div></section>
 <section class="panel section hidden" id="adminPaymentPanel" hidden><div class="section-title">Admin · Payment approvals</div><div class="head"><p class="small">Review each transfer before approving. Approval activates 30 days of access. Email delivery is attempted only when its provider is configured.</p><button id="refreshPayments" type="button" class="mutebtn" style="width:auto">REFRESH</button></div><div id="adminPaymentMessage" class="small" role="status"></div><div id="pendingPayments" class="small">Loading payment submissions…</div></section>
 
-<section class="panel section"><div class="section-title">Risk disclaimer</div><p class="note">JAMRUF GET SIGNAL provides technical market information for educational purposes only, not financial advice. Indicator alignment is not a probability of winning and does not guarantee profits or any success rate. Crypto trading involves substantial risk. Verify prices, fees, funding, liquidity and signals independently. This page uses Binance public market data only and does not place trades or access exchange accounts.</p></section>
+<section class="panel section"><div class="section-title">Risk disclaimer</div><p class="note">JAMRUF GET SIGNAL provides technical market information for educational purposes only, not financial advice. Indicator alignment is not a probability of winning and does not guarantee profits or any success rate. Crypto trading involves substantial risk. Verify prices, fees, funding, liquidity and signals independently. For Spot SELL signals, you must already hold the asset; this page does not open short positions. This page uses Binance public market data only and does not place trades or access exchange accounts.</p></section>
 <section class="panel section"><div class="section-title">Customer Support</div><div class="supportlinks"><a href="mailto:mohamedjamees89@gmail.com?subject=JAMRUF%20CRYPTO%20Support">✉ mohamedjamees89@gmail.com</a><a href="https://wa.me/94784572777" target="_blank" rel="noopener">WhatsApp: +94 78 457 2777</a></div></section>
  <button id="logoutBtn" class="mutebtn" style="margin-top:10px;width:100%">LOG OUT</button>
  <div class="footer">JAMRUF · CRYPTO GET SIGNAL</div></main>
@@ -354,7 +354,7 @@ async function refreshSubscriptionUI(user){
  }
 }
 
-function authMode(signup){$("signupForm").classList.toggle("hidden",!signup);$("loginForm").classList.toggle("hidden",signup);$("showSignup").classList.toggle("active",signup);$("showSignup").classList.toggle("mutebtn",!signup);$("showLogin").classList.toggle("active",!signup);$("showLogin").classList.toggle("mutebtn",signup)}
+
 $("showLogin").onclick=()=>authMode(false);$("showSignup").onclick=()=>authMode(true);
 $("signupForm").onsubmit=async e=>{e.preventDefault();if($("signupPassword").value!==$("signupConfirm").value){$("authMessage").textContent="Passwords do not match.";return}try{const {data,error}=await supabaseClient.auth.signUp({email:$("signupEmail").value,password:$("signupPassword").value,options:{data:{full_name:$("signupName").value}}});if(error)throw error;if(data.session){updateAuthUI(data.user);}else{$("authMessage").textContent="Account created. Check your email to confirm, then log in."}}catch(err){$("authMessage").textContent=err.message||"Sign up failed."}};
 $("loginForm").onsubmit=async e=>{e.preventDefault();try{const {data,error}=await supabaseClient.auth.signInWithPassword({email:$("loginEmail").value,password:$("loginPassword").value});if(error)throw error;updateAuthUI(data.user);}catch(err){$("authMessage").textContent=err.message||"Login failed."}};
