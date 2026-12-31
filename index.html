@@ -256,6 +256,20 @@ async function loadSignal(){
    if(candleSeries)candleSeries.setData(best.raw.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));
    $("livePrice").textContent=fmt(best.price);$("chartPair").textContent=best.symbol+" · "+$("tf").value;$("updated").textContent="Updated "+new Date().toLocaleTimeString();$("chartStatus").textContent="Top qualifying BUY/SELL pair; live WebSocket updates active.";
    const isBuy=best.side==="BUY",oldStopDistance=1.5*best.atr,entryDistance=oldStopDistance*1.2,newStopDistance=oldStopDistance*1.2,targetDistance=newStopDistance*1.4,entry=best.price+(isBuy?-1:1)*entryDistance,sl=entry+(isBuy?-1:1)*newStopDistance,tp=entry+(isBuy?1:-1)*targetDistance;
+   // Persist the last stop per symbol/timeframe/direction. Re-entry is blocked until price moves 20% beyond that stop.
+   const reentryKey="jamruf-reentry-v1:"+best.symbol+":"+$("tf").value+":"+best.side;
+   let reentryState=null;
+   try{reentryState=JSON.parse(localStorage.getItem(reentryKey)||"null")}catch(_){reentryState=null}
+   if(reentryState&&Number.isFinite(Number(reentryState.stop))){
+    const previousStop=Number(reentryState.stop),triggerPrice=previousStop*(isBuy?0.8:1.2),triggered=isBuy?best.price<=triggerPrice:best.price>=triggerPrice;
+    if(!triggered){
+     $("cards").innerHTML=`<div class="card"><div class="small">RE-ENTRY WAITING · ${best.symbol} · ${best.side}</div><div class="signal neutral">WAIT FOR PRICE CONFIRMATION</div><div class="small">Previous stop-loss: ${fmt(previousStop)} · Re-entry trigger: ${fmt(triggerPrice)}</div><div class="small">Current price: ${fmt(best.price)}. A new entry signal will be allowed only after price moves 20% beyond the previous stop-loss.</div><div class="small">No Binance order is placed automatically.</div></div>`;
+     $("ind").innerHTML='<tr><td colspan="3">Waiting for the 20% previous-stop re-entry threshold.</td></tr>';
+     setStatus("Re-entry blocked: waiting for 20% move beyond previous stop-loss.","bad");
+     return;
+    }
+   }
+   localStorage.setItem(reentryKey,JSON.stringify({stop:sl,savedAt:Date.now(),price:best.price}));
    $("cards").innerHTML=`<div class="card"><div class="small">TOP ${best.side} SIGNAL · ${best.symbol} · ${isBuy?"SPOT BUY":"SPOT SELL"}</div><div class="signal ${isBuy?"buy":"sell"}">${best.side}</div><div class="small">${isBuy?"Bullish":"Bearish"} indicator agreement: ${best.score}% (${isBuy?best.up:best.down} aligned groups · ${best.total} active groups)</div><div class="small">Highest-ranked qualifying directional signal among the top 200 eligible pairs. Score is the average directional agreement across active indicator groups, preventing large groups from dominating. Requires 200 fully closed ${$("tf").value} candles per pair.</div><div class="small">Indicator agreement is NOT win probability.</div></div><div class="card"><div class="small">ENTRY PRICE · OLD STOP DISTANCE +20%</div><div class="signal">${fmt(entry)}</div><div class="small">Protective stop loss: ${fmt(sl)} (new stop distance +20%)</div><div class="small">ATR(14): ${fmt(best.atr)}</div></div><div class="card"><div class="small">TAKE PROFIT TARGET · STOP DISTANCE +40%</div><div class="signal">${fmt(tp)}</div><div class="small">TP: ${fmt(tp)} (1.4 × new stop distance)</div></div>`;
    renderIndicators(best.checks.map(x=>[x.name,x.val,x.up?"Bullish":x.down?"Bearish":"Neutral"]));
    addHistory(best.symbol+" "+$("tf").value+" "+best.side+" · "+best.score+"% "+(isBuy?"bullish":"bearish")+" alignment");
