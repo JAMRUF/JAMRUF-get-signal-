@@ -36,7 +36,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <section class="panel controls">
 <input id="market" type="hidden" value="spot"><div><label>MARKET</label><div class="badge">BINANCE SPOT ONLY</div></div>
 <div><label>CRYPTO PAIR</label><select id="symbol"><option>BTCUSDT</option></select></div>
-<div><label>TIMEFRAME</label><select id="tf"><option value="15m" selected>15m</option></select></div>
+<div><label>TIMEFRAME</label><select id="tf" aria-label="Fixed timeframe: 15 minutes" disabled><option value="15m" selected>15m</option></select></div>
 <div><label>AUTO REFRESH</label><select id="interval"><option value="0">Off</option><option value="15000">15 seconds</option><option value="30000" selected>30 seconds</option><option value="60000">1 minute</option></select></div>
 <div style="align-self:end"><button id="go">SCAN TOP 200 COINS · BUY + SELL ↗</button></div></section>
 
@@ -64,6 +64,7 @@ const SUPABASE_URL="https://dchwpuehtlogkyoaahuj.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_xii5Sur-ZpxouSM_sqRE6A_o4HZbhXS";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
+const TIMEFRAME="15m";
 const translations={
 ta:{
 "LANGUAGE":"மொழி","Member Login / Sign Up":"உறுப்பினர் உள்நுழைவு / பதிவு","Create an account or log in with your email.":"மின்னஞ்சல் மூலம் கணக்கை உருவாக்கவும் அல்லது உள்நுழையவும்.","EMAIL LOGIN":"மின்னஞ்சல் உள்நுழைவு","EMAIL SIGN UP":"மின்னஞ்சல் பதிவு","EMAIL ADDRESS":"மின்னஞ்சல் முகவரி","PASSWORD":"கடவுச்சொல்","YOUR NAME":"உங்கள் பெயர்","CREATE PASSWORD (MIN 8 CHARACTERS)":"கடவுச்சொல் உருவாக்கவும் (குறைந்தது 8 எழுத்துகள்)","CONFIRM PASSWORD":"கடவுச்சொல்லை உறுதிப்படுத்தவும்","CREATE ACCOUNT":"கணக்கை உருவாக்கு","LOGIN":"உள்நுழை","Trading signals at a glance.":"வர்த்தக சிக்னல்களை ஒரே பார்வையில்.","TRADING MARKET":"வர்த்தக சந்தை","CRYPTO PAIR":"கிரிப்டோ ஜோடி","TIMEFRAME":"கால அளவு","AUTO REFRESH":"தானியங்கு புதுப்பிப்பு","Off":"நிறுத்தம்","1 minute":"1 நிமிடம்","Technical indicator confirmation":"தொழில்நுட்ப குறிகாட்டி உறுதிப்படுத்தல்","Indicator":"குறிகாட்டி","Latest value":"சமீபத்திய மதிப்பு","Reading":"விளக்கம்","Recent signal checks (this browser session)":"சமீபத்திய சிக்னல் சரிபார்ப்புகள்","Public & Subscriber Statistics":"பொது மற்றும் சந்தாதாரர் புள்ளிவிவரங்கள்","TOTAL REGISTERED MEMBERS · PUBLIC":"மொத்த பதிவு உறுப்பினர்கள்","ALL USERS CLOSED TRADES":"அனைவரின் முடிக்கப்பட்ட வர்த்தகங்கள்","ALL USERS WIN RATE":"அனைவரின் வெற்றி விகிதம்","YOUR CLOSED TRADES":"உங்கள் முடிக்கப்பட்ட வர்த்தகங்கள்","YOUR WIN RATE":"உங்கள் வெற்றி விகிதம்","Your winning trades":"உங்கள் வெற்றிகரமான வர்த்தகங்கள்","Subscription & payment":"சந்தா மற்றும் கட்டணம்","7-DAY FREE TRIAL":"7 நாள் இலவச சோதனை","USD 10 / month":"மாதம் USD 10","PAYMENT TRANSACTION HASH":"கட்டண பரிவர்த்தனை ஹாஷ்","SUBMIT PAYMENT FOR REVIEW":"கட்டணத்தை சரிபார்ப்புக்கு சமர்ப்பிக்கவும்","Admin · Payment approvals":"நிர்வாகி · கட்டண ஒப்புதல்கள்","REFRESH":"புதுப்பி","Risk disclaimer":"ஆபத்து எச்சரிக்கை","JAMRUF GET SIGNAL provides technical market information for educational purposes only, not financial advice. Indicator alignment is not a probability of winning and does not guarantee profits or any success rate. Crypto trading involves substantial risk. Verify prices, fees, funding, liquidity and signals independently. For Spot SELL signals, you must already hold the asset; this page does not open short positions. This page uses Binance public market data only and does not place trades or access exchange accounts.":"JAMRUF GET SIGNAL கல்வி மற்றும் தகவல் நோக்கங்களுக்காக மட்டுமே தொழில்நுட்ப சந்தைத் தகவல்களை வழங்குகிறது; இது நிதி ஆலோசனை அல்ல. குறிகாட்டிகள் ஒரே திசையில் அமைவது வெற்றி பெறுவதற்கான சாத்தியக்கூறு என்று பொருளல்ல; லாபம் அல்லது எந்தவொரு வெற்றி விகிதத்திற்கும் உத்தரவாதம் அளிக்காது. கிரிப்டோ வர்த்தகத்தில் கணிசமான இழப்பு அபாயம் உள்ளது. விலைகள், கட்டணங்கள், ஃபண்டிங், சந்தைத் திரவத்தன்மை மற்றும் சிக்னல்களைத் தனியாகச் சரிபார்க்கவும். Spot SELL சிக்னல்களைப் பயன்படுத்த, அந்த கிரிப்டோ சொத்து ஏற்கனவே உங்களிடம் இருக்க வேண்டும்; இந்தப் பக்கம் Short position-களைத் திறக்காது. இந்தப் பக்கம் Binance-இன் பொதுச் சந்தைத் தரவுகளை மட்டுமே பயன்படுத்துகிறது; எந்த வர்த்தகத்தையும் செயல்படுத்தாது அல்லது உங்கள் எக்ஸ்சேஞ்ச் கணக்குகளை அணுகாது.","Customer Support":"வாடிக்கையாளர் ஆதரவு","LOG OUT":"வெளியேறு","BINANCE SPOT + FUTURES":"BINANCE SPOT ONLY","Waiting for data.":"தரவுக்காக காத்திருக்கிறது.","Connecting to Binance market data…":"Binance சந்தைத் தரவுடன் இணைகிறது…","No pending payment submissions.":"நிலுவையில் கட்டணங்கள் இல்லை."
@@ -133,7 +134,7 @@ function initChart(){
 }
 function connectSocket(){
  if(ws){ws.onclose=null;ws.close()}clearTimeout(reconnectTimer);
- const symbol=$("symbol").value.toLowerCase(),tf=$("tf").value;
+ const symbol=$("symbol").value.toLowerCase(),tf=TIMEFRAME;
  $("chartTitle").textContent="LIVE BINANCE SPOT CHART";$("chartPair").textContent=$("symbol").value+" · "+tf;
  ws=new WebSocket(socketBase()+symbol+"@kline_"+tf);
  ws.onopen=()=>$("chartStatus").textContent="Live Spot WebSocket connected";
@@ -166,7 +167,7 @@ function pivots(h,l,c){const i=c.length-2,pp=(h[i]+l[i]+c[i])/3;return{pp,r1:2*p
 function fibLevels(h,l,c,p=100){const hi=Math.max(...h.slice(-p)),lo=Math.min(...l.slice(-p)),level=lo+(hi-lo)*.618;return{hi,lo,level}}
 function renderIndicators(rows){$("ind").innerHTML=rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join("")}
 function addHistory(text){historyItems.unshift({text,time:new Date().toLocaleTimeString()});historyItems=historyItems.slice(0,8);$("history").innerHTML=historyItems.map(x=>`<div class="historyrow"><span>${x.text}</span><span>${x.time}</span></div>`).join("")}
-async function getKlines(symbol=$("symbol").value){const tf=$("tf").value;const url=apiBase()+klinePath()+"?symbol="+symbol+"&interval="+encodeURIComponent(tf)+"&limit=201";const r=await fetch(url);if(!r.ok)throw Error(symbol+" market data request failed ("+r.status+")");return r.json()}
+async function getKlines(symbol=$("symbol").value){const tf=TIMEFRAME;const url=apiBase()+klinePath()+"?symbol="+symbol+"&interval="+encodeURIComponent(tf)+"&limit=201";const r=await fetch(url);if(!r.ok)throw Error(symbol+" market data request failed ("+r.status+")");return r.json()}
 function zigzagDirection(h,l,c,threshold=0.005){if(c.length<2)return 0;let direction=c[1]>=c[0]?1:-1,extreme=direction>0?h[0]:l[0],confirmed=0;for(let i=1;i<c.length;i++){if(direction>0){if(h[i]>extreme)extreme=h[i];if((extreme-l[i])/Math.max(extreme,1e-12)>=threshold){direction=-1;confirmed=-1;extreme=l[i]}}else{if(l[i]<extreme)extreme=l[i];if((h[i]-extreme)/Math.max(extreme,1e-12)>=threshold){direction=1;confirmed=1;extreme=h[i]}}}return confirmed|| (c[c.length-1]>=c[0]?1:-1)}
 let coinUniverse=[],universeMarket="";
 const excludedBases=new Set(["USDC","FDUSD","TUSD","USDP","DAI","USDE","USDD","BUSD","UST","EUR","GBP","BRL","TRY","AUD","BIDR","IDRT","UAH","NGN","RUB"]);
@@ -191,11 +192,11 @@ async function loadSignal(){
  const button=$("go");button.disabled=true;button.textContent="SCANNING TOP 200 COINS…";setStatus("Preparing top 200 Binance USDT pairs for BUY + SELL scan…");
  try{
   const symbols=await loadUniverse();
-  setStatus("Scanning top "+symbols.length+" Binance pairs on "+$("tf").value+" candles…");
+  setStatus("Scanning top "+symbols.length+" Binance pairs on "+TIMEFRAME+" candles…");
   const results=[];
   for(let n=0;n<symbols.length;n+=10){
    const batch=await Promise.allSettled(symbols.slice(n,n+10).map(async symbol=>{
-    const raw=await getKlines(symbol);if(!Array.isArray(raw)||raw.length<201)throw Error("Insufficient "+$("tf").value+" candles for 200 closed bars");
+    const raw=await getKlines(symbol);if(!Array.isArray(raw)||raw.length<201)throw Error("Insufficient "+TIMEFRAME+" candles for 200 closed bars");
     const closed=raw.slice(0,-1),o=closed.map(x=>+x[1]),h=closed.map(x=>+x[2]),l=closed.map(x=>+x[3]),c=closed.map(x=>+x[4]),v=closed.map(x=>+x[5]),i=c.length-1,price=c[i];
     const e7=ema(c,7),e25=ema(c,25),e99=ema(c,99),rr=rsi(c),mc=macd(c),aa=atr(h,l,c),bb=bollinger(c),st=stochRsi(rr),dm=dmi(h,l,c),vw=calcVwap(h,l,c,v),volAvg=sma(v,20),cc=cci(h,l,c),ob=obv(c,v),su=supertrend(h,l,c,aa),ic=ichimoku(h,l,c),zz=zigzagDirection(h,l,c);
     const checks=[],add=(name,val,up,down,group)=>checks.push({name,val,up:!!up,down:!!down,group});
@@ -230,7 +231,7 @@ async function loadSignal(){
     addVolatility("Donchian 20",price>(donHi+donLo)/2?"Upper half":"Lower half",price>(donHi+donLo)/2,price<(donHi+donLo)/2);
     addPrice("Rolling 200-bar VWAP",fmt(vw[i]),price>vw[i],price<vw[i]);
     addPrice("ZigZag swing",zz===1?"Bullish swing":"Bearish swing",zz===1,zz===-1);
-    addPrice("Previous "+$("tf").value+" Candle Pivot",fmt(pv.pp),price>pv.pp,price<pv.pp);
+    addPrice("Previous "+TIMEFRAME+" Candle Pivot",fmt(pv.pp),price>pv.pp,price<pv.pp);
     addPrice("Fibonacci 61.8%",fmt(fib.level),price>fib.level,price<fib.level);
     const groups=["Trend","Momentum","Volume","Volatility","Price Action"],groupScores=groups.map(g=>{const z=checks.filter(x=>x.group===g&&(x.up||x.down));return{group:g,up:z.filter(x=>x.up).length,down:z.filter(x=>x.down).length,total:z.length,buy:z.length?z.filter(x=>x.up).length/z.length:0,sell:z.length?z.filter(x=>x.down).length/z.length:0}}),activeGroups=groupScores.filter(x=>x.total>0),buyScore=activeGroups.length?activeGroups.reduce((s,x)=>s+x.buy,0)/activeGroups.length*100:0,sellScore=activeGroups.length?activeGroups.reduce((s,x)=>s+x.sell,0)/activeGroups.length*100:0,up=groupScores.filter(x=>x.buy>x.sell).length,down=groupScores.filter(x=>x.sell>x.buy).length,total=activeGroups.length,score=Math.round(Math.max(buyScore,sellScore)),side=buyScore>sellScore?"BUY":sellScore>buyScore?"SELL":"WAIT";
     return {symbol,raw:closed,checks,up,down,total,score,side,price,atr:aa[i]||price*.005};
@@ -243,18 +244,18 @@ async function loadSignal(){
   if(rejected>0){$("cards").innerHTML=`<div class="card"><div class="small">200-PAIR SCAN</div><div class="signal neutral">SCAN INCOMPLETE</div><div class="small">${rejected} pair(s) could not be checked. No signal is published unless all 200 pairs are successfully scanned.</div></div>`;$("ind").innerHTML="<tr><td colspan=\"3\">Scan incomplete; retry after market data is available.</td></tr>";setStatus("Scan incomplete: "+rejected+" of 200 pairs unavailable. No signal published.","bad");return;}
   const best=ranked.find(x=>x.score>=90&&(x.side==="BUY"||x.side==="SELL"));
   if(!best){
-   $("cards").innerHTML='<div class="card"><div class="small">TOP SIGNAL · 200 PAIRS · '+$("tf").value+'</div><div class="signal neutral">NO QUALIFIED BUY / SELL</div><div class="small">No pair reached 90% group-balanced bullish (BUY) or bearish (SELL) indicator agreement.</div></div>';
+   $("cards").innerHTML='<div class="card"><div class="small">TOP SIGNAL · 200 PAIRS · '+TIMEFRAME+'</div><div class="signal neutral">NO QUALIFIED BUY / SELL</div><div class="small">No pair reached 90% group-balanced bullish (BUY) or bearish (SELL) indicator agreement.</div></div>';
    $("ind").innerHTML='<tr><td colspan="3">No qualifying BUY or SELL signal.</td></tr>';
    setStatus("Scan complete: no BUY or SELL signal reached 90% directional agreement","bad");
   }else{
    $("symbol").value=best.symbol;connectSocket();
    if(candleSeries)candleSeries.setData(best.raw.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));
-   $("livePrice").textContent=fmt(best.price);$("chartPair").textContent=best.symbol+" · "+$("tf").value;$("updated").textContent="Updated "+new Date().toLocaleTimeString();$("chartStatus").textContent="Top qualifying BUY/SELL pair; live WebSocket updates active.";
+   $("livePrice").textContent=fmt(best.price);$("chartPair").textContent=best.symbol+" · "+TIMEFRAME;$("updated").textContent="Updated "+new Date().toLocaleTimeString();$("chartStatus").textContent="Top qualifying BUY/SELL pair; live WebSocket updates active.";
    const isBuy=best.side==="BUY",oldStopDistance=1.5*best.atr,entryDistance=oldStopDistance*1.2,newStopDistance=oldStopDistance*1.2,targetDistance=newStopDistance*1.4,entry=best.price+(isBuy?-1:1)*entryDistance,sl=entry+(isBuy?-1:1)*newStopDistance,tp=entry+(isBuy?1:-1)*targetDistance;
    // Fixed-stop re-entry state machine. Keep each generated stop fixed until it is crossed;
    // then require an additional 20% adverse move from that exact stop before allowing re-entry.
    // Signal-only: browser price observation is not proof of an exchange fill or executed stop.
-   const reentryKey="jamruf-reentry-v3:"+best.symbol+":"+$("tf").value+":"+best.side;
+   const reentryKey="jamruf-reentry-v3:"+best.symbol+":"+TIMEFRAME+":"+best.side;
    let reentryState=null;
    try{reentryState=JSON.parse(localStorage.getItem(reentryKey)||"null")}catch(_){reentryState=null}
    let allowSignal=false;
@@ -294,11 +295,11 @@ async function loadSignal(){
     }
    }
    if(allowSignal){
-    localStorage.setItem(reentryKey,JSON.stringify({phase:"active",stop:sl,savedAt:Date.now(),signalPrice:best.price,side:best.side,symbol:best.symbol,timeframe:$("tf").value}));
+    localStorage.setItem(reentryKey,JSON.stringify({phase:"active",stop:sl,savedAt:Date.now(),signalPrice:best.price,side:best.side,symbol:best.symbol,timeframe:TIMEFRAME}));
    }
-   $("cards").innerHTML=`<div class="card"><div class="small">TOP ${best.side} SIGNAL · ${best.symbol} · ${isBuy?"SPOT BUY":"SPOT SELL"}</div><div class="signal ${isBuy?"buy":"sell"}">${best.side}</div><div class="small">${isBuy?"Bullish":"Bearish"} indicator agreement: ${best.score}% (${isBuy?best.up:best.down} aligned groups · ${best.total} active groups)</div><div class="small">Highest-ranked qualifying directional signal among the top 200 eligible pairs. Score is the average directional agreement across active indicator groups, preventing large groups from dominating. Requires 200 fully closed ${$("tf").value} candles per pair.</div><div class="small">Indicator agreement is NOT win probability.</div></div><div class="card"><div class="small">ENTRY PRICE · OLD STOP DISTANCE +20%</div><div class="signal">${fmt(entry)}</div><div class="small">Protective stop loss: ${fmt(sl)} (new stop distance +20%)</div><div class="small">ATR(14): ${fmt(best.atr)}</div></div><div class="card"><div class="small">TAKE PROFIT TARGET · STOP DISTANCE +40%</div><div class="signal">${fmt(tp)}</div><div class="small">TP: ${fmt(tp)} (1.4 × new stop distance)</div></div>`;
+   $("cards").innerHTML=`<div class="card"><div class="small">TOP ${best.side} SIGNAL · ${best.symbol} · ${isBuy?"SPOT BUY":"SPOT SELL"}</div><div class="signal ${isBuy?"buy":"sell"}">${best.side}</div><div class="small">${isBuy?"Bullish":"Bearish"} indicator agreement: ${best.score}% (${isBuy?best.up:best.down} aligned groups · ${best.total} active groups)</div><div class="small">Highest-ranked qualifying directional signal among the top 200 eligible pairs. Score is the average directional agreement across active indicator groups, preventing large groups from dominating. Requires 200 fully closed ${TIMEFRAME} candles per pair.</div><div class="small">Indicator agreement is NOT win probability.</div></div><div class="card"><div class="small">ENTRY PRICE · OLD STOP DISTANCE +20%</div><div class="signal">${fmt(entry)}</div><div class="small">Protective stop loss: ${fmt(sl)} (new stop distance +20%)</div><div class="small">ATR(14): ${fmt(best.atr)}</div></div><div class="card"><div class="small">TAKE PROFIT TARGET · STOP DISTANCE +40%</div><div class="signal">${fmt(tp)}</div><div class="small">TP: ${fmt(tp)} (1.4 × new stop distance)</div></div>`;
    renderIndicators(best.checks.map(x=>[x.name,x.val,x.up?"Bullish":x.down?"Bearish":"Neutral"]));
-   addHistory(best.symbol+" "+$("tf").value+" "+best.side+" · "+best.score+"% "+(isBuy?"bullish":"bearish")+" alignment");
+   addHistory(best.symbol+" "+TIMEFRAME+" "+best.side+" · "+best.score+"% "+(isBuy?"bullish":"bearish")+" alignment");
    setStatus("Top "+best.side+" signal: "+best.symbol+" · "+best.score+"% agreement","ok");
   }
   if(rejected)$("chartStatus").textContent+=" "+rejected+" pairs unavailable and skipped.";
@@ -413,6 +414,7 @@ function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":
 $("paymentSubmit").onclick=submitPayment;
 $("refreshPayments").onclick=loadPendingPayments;
 $("go").onclick=loadSignal;$("market").onchange=marketChanged;$("symbol").onchange=()=>{connectSocket();loadSignal()};$("tf").onchange=()=>{connectSocket();loadSignal()};$("interval").onchange=restartRefresh;
+$("tf").value=TIMEFRAME;
 updateAuthUI(null);
 supabaseClient.auth.getUser().then(({data,error})=>updateAuthUI(error?null:(data.user||null))).catch(()=>updateAuthUI(null));
 </script></body></html>
