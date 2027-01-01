@@ -168,7 +168,34 @@ function pivots(h,l,c){const i=c.length-2,pp=(h[i]+l[i]+c[i])/3;return{pp,r1:2*p
 function fibLevels(h,l,c,p=100){const hi=Math.max(...h.slice(-p)),lo=Math.min(...l.slice(-p)),level=lo+(hi-lo)*.618;return{hi,lo,level}}
 function renderIndicators(rows){$("ind").innerHTML=rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join("")}
 function addHistory(text){historyItems.unshift({text,time:new Date().toLocaleTimeString()});historyItems=historyItems.slice(0,8);$("history").innerHTML=historyItems.map(x=>`<div class="historyrow"><span>${x.text}</span><span>${x.time}</span></div>`).join("")}
-async function getKlines(symbol=$("symbol").value,timeframe=TIMEFRAME){const url=apiBase()+klinePath()+"?symbol="+symbol+"&interval="+encodeURIComponent(timeframe)+"&limit=201";const r=await fetch(url);if(!r.ok)throw Error(symbol+" "+timeframe+" market data request failed ("+r.status+")");return r.json()}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function fetchBinanceJson(url,label="Binance market data"){
+ let lastError;
+ for(let attempt=0;attempt<4;attempt++){
+  try{
+   const response=await fetch(url,{cache:"no-store"});
+   if(response.ok){
+    const data=await response.json();
+    if(data&&data.code&&data.msg)throw Error(label+": "+data.msg+" ("+data.code+")");
+    return data;
+   }
+   const retryAfter=Number(response.headers.get("Retry-After"))*1000;
+   const retryable=response.status===429||response.status===418||response.status>=500;
+   lastError=Error(label+" request failed ("+response.status+")");
+   if(!retryable||attempt===3)throw lastError;
+   await sleep(Math.min(60000,Math.max(retryAfter||0,1000*Math.pow(2,attempt))));
+  }catch(error){
+   lastError=error;
+   if(attempt===3||(/\(4\d\d\)/.test(String(error.message))&&!/\((429|418)\)/.test(String(error.message))))throw error;
+   await sleep(Math.min(15000,750*Math.pow(2,attempt)));
+  }
+ }
+ throw lastError||Error(label+" request failed");
+}
+async function getKlines(symbol=$("symbol").value,timeframe=TIMEFRAME){
+ const url=apiBase()+klinePath()+"?symbol="+encodeURIComponent(symbol)+"&interval="+encodeURIComponent(timeframe)+"&limit=201";
+ return fetchBinanceJson(url,symbol+" "+timeframe+" candles");
+}
 function zigzagDirection(h,l,c,threshold=0.005){if(c.length<2)return 0;let direction=c[1]>=c[0]?1:-1,extreme=direction>0?h[0]:l[0],confirmed=0;for(let i=1;i<c.length;i++){if(direction>0){if(h[i]>extreme)extreme=h[i];if((extreme-l[i])/Math.max(extreme,1e-12)>=threshold){direction=-1;confirmed=-1;extreme=l[i]}}else{if(l[i]<extreme)extreme=l[i];if((h[i]-extreme)/Math.max(extreme,1e-12)>=threshold){direction=1;confirmed=1;extreme=h[i]}}}return confirmed|| (c[c.length-1]>=c[0]?1:-1)}
 let coinUniverse=[],universeMarket="";
 const excludedBases=new Set(["USDC","FDUSD","TUSD","USDP","DAI","USDE","USDD","BUSD","UST","EUR","GBP","BRL","TRY","AUD","BIDR","IDRT","UAH","NGN","RUB"]);
@@ -176,9 +203,9 @@ async function loadUniverse(){
  const market="spot";
  if(coinUniverse.length===500&&universeMarket===market)return coinUniverse;
  const base=apiBase(),infoPath="/api/v3/exchangeInfo",tickerPath="/api/v3/ticker/24hr";
- const [ir,tr]=await Promise.all([fetch(base+infoPath),fetch(base+tickerPath)]);
- if(!ir.ok||!tr.ok)throw Error("Could not load Binance coin list");
- const info=await ir.json(),tickers=await tr.json(),volumes=new Map(tickers.map(x=>[x.symbol,Number(x.quoteVolume)||0]));
+ const [info,tickers]=await Promise.all([fetchBinanceJson(base+infoPath,"Binance exchange information"),fetchBinanceJson(base+tickerPath,"Binance 24h ticker list")]);
+ if(!Array.isArray(info.symbols)||!Array.isArray(tickers))throw Error("Binance returned an invalid market list");
+ const volumes=new Map(tickers.map(x=>[x.symbol,Number(x.quoteVolume)||0]));
  const symbols=info.symbols.filter(x=>x.status==="TRADING"&&x.quoteAsset==="USDT"&&!excludedBases.has(x.baseAsset)&&!/(UP|DOWN|BULL|BEAR)$/.test(x.baseAsset)&&volumes.has(x.symbol))
  .sort((a,b)=>(volumes.get(b.symbol)||0)-(volumes.get(a.symbol)||0)).slice(0,500).map(x=>x.symbol);
  if(symbols.length<500)throw Error("Binance returned only "+symbols.length+" eligible USDT pairs; cannot complete the 500-coin scan.");
@@ -240,6 +267,7 @@ async function loadSignal(){
    }));
    results.push(...batch);
    setStatus("Scanned "+Math.min(n+10,symbols.length)+" / "+symbols.length+" pairs…");
+   if(n+10<symbols.length)await sleep(150);
   }
   const rejected=results.filter(x=>x.status==="rejected").length;
   const ranked=results.filter(x=>x.status==="fulfilled").map(x=>x.value).sort((a,b)=>b.score-a.score||b.up-a.up);
