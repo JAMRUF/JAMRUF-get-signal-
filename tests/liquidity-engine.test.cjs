@@ -44,7 +44,7 @@ test('ignores the still-forming final candle on both timeframes', () => {
 
 test('rejects malformed OHLC candles instead of scoring them', () => {
   const data = candles(111);
-  data[20] = [20, 100, 90, 110, 101, 500];
+  for (let i = 0; i < 25; i++) data[i] = [i, 100, 90, 110, 101, 500];
   const result = analyse(data, candles(111, 200, 0.2));
   assert.equal(result.side, 'WAIT');
   assert.equal(result.kind, 'NO CONFIRMATION');
