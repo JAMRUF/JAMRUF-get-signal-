@@ -1,10 +1,10 @@
-name: Liquidity engine tests
+name: JAMRUF signal engine tests
 
 on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, chore/liquidity-engine-tests, fix/liquidity-engine-safety]
+    branches: [main, feature/30-percent-retracement-entry, chore/liquidity-engine-tests, fix/liquidity-engine-safety]
 
 jobs:
   test:
@@ -16,3 +16,5 @@ jobs:
           node-version: 20
       - name: Test liquidity engine
         run: node --test tests/liquidity-engine.test.cjs
+      - name: Test retracement gate
+        run: node --test tests/retracement-gate.test.cjs
