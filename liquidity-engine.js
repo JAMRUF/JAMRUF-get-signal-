@@ -5,7 +5,7 @@
     for(let i=period;i<values.length;i++)value=values[i]*k+value*(1-k);
     return value;
   }
-  function analyse(raw){
+  function analyse(raw,hourlyRaw){
     if(!Array.isArray(raw)||raw.length<90)return {score:0,side:'WAIT',kind:'NO CONFIRMATION',confirmations:0,checks:[],reason:'Insufficient closed candles'};
     const bars=raw.slice(0,-1).map(x=>({o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]})).filter(x=>[x.o,x.h,x.l,x.c,x.v].every(Number.isFinite));
     if(bars.length<80)return {score:0,side:'WAIT',kind:'NO CONFIRMATION',confirmations:0,checks:[],reason:'Insufficient valid candles'};
@@ -25,11 +25,11 @@
       if(left.h<right.l&&b.l<=right.l&&b.c>left.h)bullFvg=true;
       if(left.l>right.h&&b.h>=right.h&&b.c<left.l)bearFvg=true;
     }
-    const hourly=[];for(let j=3;j<bars.length;j+=4)hourly.push(bars[j].c);
+    const hourly=Array.isArray(hourlyRaw)?hourlyRaw.slice(0,-1).map(x=>+x[4]).filter(Number.isFinite):[];
     const htfFast=ema(hourly,9),htfSlow=ema(hourly,21),htfBull=htfFast!==null&&htfSlow!==null&&htfFast>htfSlow,htfBear=htfFast!==null&&htfSlow!==null&&htfFast<htfSlow;
     const bullish=[bullSweep,bullMss,bullDisplacement,bullFvg,htfBull],bearish=[bearSweep,bearMss,bearDisplacement,bearFvg,htfBear];
     const weights=[20,25,20,15,20],bullScore=bullish.reduce((s,x,j)=>s+(x?weights[j]:0),0),bearScore=bearish.reduce((s,x,j)=>s+(x?weights[j]:0),0);
-    const side=bullScore>bearScore?'BUY':bearScore>bullScore?'SELL':'WAIT',score=Math.max(bullScore,bearScore),checks=['Liquidity sweep','Market structure shift','Displacement + volume','FVG retest','1H trend proxy'];
+    const side=bullScore>bearScore?'BUY':bearScore>bullScore?'SELL':'WAIT',score=Math.max(bullScore,bearScore),checks=['Liquidity sweep','Market structure shift','Displacement + volume','FVG retest','1H trend confirmation'];
     const flags=side==='BUY'?bullish:side==='SELL'?bearish:[],confirmations=flags.filter(Boolean).length;
     let kind='NO CONFIRMATION';
     if((bullSweep&&bullMss)||(bearSweep&&bearMss))kind='REVERSAL LIKELY';
