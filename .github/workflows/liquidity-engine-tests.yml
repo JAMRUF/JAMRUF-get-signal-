@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, chore/liquidity-engine-tests]
+    branches: [main, chore/liquidity-engine-tests, fix/liquidity-engine-safety]
 
 jobs:
   test:
