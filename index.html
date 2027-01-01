@@ -251,9 +251,9 @@ async function loadSignal(){
    $("symbol").value=best.symbol;connectSocket();
    if(candleSeries)candleSeries.setData(best.raw.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));
    $("livePrice").textContent=fmt(best.price);$("chartPair").textContent=best.symbol+" · "+TIMEFRAME;$("updated").textContent="Updated "+new Date().toLocaleTimeString();$("chartStatus").textContent="Top qualifying BUY/SELL pair; live WebSocket updates active.";
-   const isBuy=best.side==="BUY",oldStopDistance=1.5*best.atr,entryDistance=oldStopDistance*1.2,newStopDistance=oldStopDistance*1.2,targetDistance=newStopDistance*1.4,entry=best.price+(isBuy?-1:1)*entryDistance,sl=entry+(isBuy?-1:1)*newStopDistance,tp=entry+(isBuy?1:-1)*targetDistance;
+   const isBuy=best.side==="BUY",oldStopDistance=1.5*best.atr,entryDistance=oldStopDistance*1.3,newStopDistance=oldStopDistance*1.3,targetDistance=newStopDistance*1.4,entry=best.price+(isBuy?-1:1)*entryDistance,sl=entry+(isBuy?-1:1)*newStopDistance,tp=entry+(isBuy?1:-1)*targetDistance;
    // Fixed-stop re-entry state machine. Keep each generated stop fixed until it is crossed;
-   // then require an additional 20% adverse move from that exact stop before allowing re-entry.
+   // then require an additional 30% adverse move from that exact stop before allowing re-entry.
    // Signal-only: browser price observation is not proof of an exchange fill or executed stop.
    const reentryKey="jamruf-reentry-v3:"+best.symbol+":"+TIMEFRAME+":"+best.side;
    let reentryState=null;
@@ -264,12 +264,12 @@ async function loadSignal(){
    }else{
     const previousStop=Number(reentryState.stop);
     if(reentryState.phase==="waiting_reentry"){
-     const triggerPrice=previousStop*(isBuy?0.8:1.2);
+     const triggerPrice=previousStop*(isBuy?0.7:1.3);
      const triggered=isBuy?best.price<=triggerPrice:best.price>=triggerPrice;
      if(!triggered){
-      $("cards").innerHTML=`<div class="card"><div class="small">RE-ENTRY WAITING · ${best.symbol} · ${best.side}</div><div class="signal neutral">WAIT FOR 20% PRICE MOVE</div><div class="small">Previous stop-loss: ${fmt(previousStop)} · Re-entry trigger: ${fmt(triggerPrice)}</div><div class="small">Current price: ${fmt(best.price)}. New entry remains blocked until the 20% threshold is reached.</div><div class="small">Signal monitoring only; exchange execution is not verified.</div></div>`;
-      $("ind").innerHTML='<tr><td colspan="3">Waiting for 20% move beyond previous stop-loss.</td></tr>';
-      setStatus("Re-entry blocked: waiting for 20% move beyond previous stop-loss.","bad");
+      $("cards").innerHTML=`<div class="card"><div class="small">RE-ENTRY WAITING · ${best.symbol} · ${best.side}</div><div class="signal neutral">WAIT FOR 30% PRICE MOVE</div><div class="small">Previous stop-loss: ${fmt(previousStop)} · Re-entry trigger: ${fmt(triggerPrice)}</div><div class="small">Current price: ${fmt(best.price)}. New entry remains blocked until the 30% threshold is reached.</div><div class="small">Signal monitoring only; exchange execution is not verified.</div></div>`;
+      $("ind").innerHTML='<tr><td colspan="3">Waiting for 30% move beyond previous stop-loss.</td></tr>';
+      setStatus("Re-entry blocked: waiting for 30% move beyond previous stop-loss.","bad");
       return;
      }
      allowSignal=true;
@@ -283,12 +283,12 @@ async function loadSignal(){
      }
      reentryState={...reentryState,phase:"waiting_reentry",stopHitObservedAt:Date.now(),stopHitObservedPrice:best.price};
      localStorage.setItem(reentryKey,JSON.stringify(reentryState));
-     const triggerPrice=previousStop*(isBuy?0.8:1.2);
+     const triggerPrice=previousStop*(isBuy?0.7:1.3);
      const triggered=isBuy?best.price<=triggerPrice:best.price>=triggerPrice;
      if(!triggered){
-      $("cards").innerHTML=`<div class="card"><div class="small">STOP-LOSS OBSERVED · ${best.symbol} · ${best.side}</div><div class="signal neutral">WAIT FOR ADDITIONAL 20%</div><div class="small">Previous stop-loss: ${fmt(previousStop)} · Re-entry trigger: ${fmt(triggerPrice)}</div><div class="small">Current price: ${fmt(best.price)}. New entry remains blocked.</div></div>`;
-      $("ind").innerHTML='<tr><td colspan="3">Stop-loss level observed; waiting for additional 20% move.</td></tr>';
-      setStatus("Stop-loss level observed: waiting for additional 20% move.","bad");
+      $("cards").innerHTML=`<div class="card"><div class="small">STOP-LOSS OBSERVED · ${best.symbol} · ${best.side}</div><div class="signal neutral">WAIT FOR ADDITIONAL 30%</div><div class="small">Previous stop-loss: ${fmt(previousStop)} · Re-entry trigger: ${fmt(triggerPrice)}</div><div class="small">Current price: ${fmt(best.price)}. New entry remains blocked.</div></div>`;
+      $("ind").innerHTML='<tr><td colspan="3">Stop-loss level observed; waiting for additional 30% move.</td></tr>';
+      setStatus("Stop-loss level observed: waiting for additional 30% move.","bad");
       return;
      }
      allowSignal=true;
@@ -297,7 +297,7 @@ async function loadSignal(){
    if(allowSignal){
     localStorage.setItem(reentryKey,JSON.stringify({phase:"active",stop:sl,savedAt:Date.now(),signalPrice:best.price,side:best.side,symbol:best.symbol,timeframe:TIMEFRAME}));
    }
-   $("cards").innerHTML=`<div class="card"><div class="small">TOP ${best.side} SIGNAL · ${best.symbol} · ${isBuy?"SPOT BUY":"SPOT SELL"}</div><div class="signal ${isBuy?"buy":"sell"}">${best.side}</div><div class="small">${isBuy?"Bullish":"Bearish"} indicator agreement: ${best.score}% (${isBuy?best.up:best.down} aligned groups · ${best.total} active groups)</div><div class="small">Highest-ranked qualifying directional signal among the top 200 eligible pairs. Score is the average directional agreement across active indicator groups, preventing large groups from dominating. Requires 200 fully closed ${TIMEFRAME} candles per pair.</div><div class="small">Indicator agreement is NOT win probability.</div></div><div class="card"><div class="small">ENTRY PRICE · OLD STOP DISTANCE +20%</div><div class="signal">${fmt(entry)}</div><div class="small">Protective stop loss: ${fmt(sl)} (new stop distance +20%)</div><div class="small">ATR(14): ${fmt(best.atr)}</div></div><div class="card"><div class="small">TAKE PROFIT TARGET · STOP DISTANCE +40%</div><div class="signal">${fmt(tp)}</div><div class="small">TP: ${fmt(tp)} (1.4 × new stop distance)</div></div>`;
+   $("cards").innerHTML=`<div class="card"><div class="small">TOP ${best.side} SIGNAL · ${best.symbol} · ${isBuy?"SPOT BUY":"SPOT SELL"}</div><div class="signal ${isBuy?"buy":"sell"}">${best.side}</div><div class="small">${isBuy?"Bullish":"Bearish"} indicator agreement: ${best.score}% (${isBuy?best.up:best.down} aligned groups · ${best.total} active groups)</div><div class="small">Highest-ranked qualifying directional signal among the top 200 eligible pairs. Score is the average directional agreement across active indicator groups, preventing large groups from dominating. Requires 200 fully closed ${TIMEFRAME} candles per pair.</div><div class="small">Indicator agreement is NOT win probability.</div></div><div class="card"><div class="small">ENTRY PRICE · OLD STOP DISTANCE +30%</div><div class="signal">${fmt(entry)}</div><div class="small">Protective stop loss: ${fmt(sl)} (new stop distance +30%)</div><div class="small">ATR(14): ${fmt(best.atr)}</div></div><div class="card"><div class="small">TAKE PROFIT TARGET · STOP DISTANCE +40%</div><div class="signal">${fmt(tp)}</div><div class="small">TP: ${fmt(tp)} (1.4 × new stop distance)</div></div>`;
    renderIndicators(best.checks.map(x=>[x.name,x.val,x.up?"Bullish":x.down?"Bearish":"Neutral"]));
    addHistory(best.symbol+" "+TIMEFRAME+" "+best.side+" · "+best.score+"% "+(isBuy?"bullish":"bearish")+" alignment");
    setStatus("Top "+best.side+" signal: "+best.symbol+" · "+best.score+"% agreement","ok");
