@@ -32,16 +32,16 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div id="appContent" class="hidden" hidden aria-hidden="true" inert>
 
 
-<h1>Trading signals at a glance.</h1><p class="sub">Binance Spot only · Live market data · 1m / 5m / 15m timeframes</p>
+<h1>Trading signals at a glance.</h1><p class="sub">Binance Spot only · Live market data · 15-minute timeframe only</p>
 <section class="panel controls">
 <input id="market" type="hidden" value="spot"><div><label>MARKET</label><div class="badge">BINANCE SPOT ONLY</div></div>
 <div><label>CRYPTO PAIR</label><select id="symbol"><option>BTCUSDT</option></select></div>
-<div><label>TIMEFRAME</label><select id="tf"><option value="1m">1m</option><option value="5m" selected>5m</option><option value="15m">15m</option></select></div>
+<div><label>TIMEFRAME</label><select id="tf"><option value="15m" selected>15m</option></select></div>
 <div><label>AUTO REFRESH</label><select id="interval"><option value="0">Off</option><option value="15000">15 seconds</option><option value="30000" selected>30 seconds</option><option value="60000">1 minute</option></select></div>
 <div style="align-self:end"><button id="go">SCAN TOP 200 COINS · BUY + SELL ↗</button></div></section>
 
 <div class="status"><span class="dot" id="dot"></span><span id="status">Connecting to Binance market data…</span><span id="updated" style="margin-left:auto"></span></div>
-<section class="panel section"><div class="head"><div><div class="section-title" id="chartTitle">LIVE BINANCE SPOT CHART</div><div class="small" id="chartPair">BTCUSDT · 5m</div></div><div class="chart-price" id="livePrice">Waiting for live price…</div></div><div id="liveChart"></div><div class="chart-foot" id="chartStatus">Connecting to WebSocket…</div></section>
+<section class="panel section"><div class="head"><div><div class="section-title" id="chartTitle">LIVE BINANCE SPOT CHART</div><div class="small" id="chartPair">BTCUSDT · 15m</div></div><div class="chart-price" id="livePrice">Waiting for live price…</div></div><div id="liveChart"></div><div class="chart-foot" id="chartStatus">Connecting to WebSocket…</div></section>
 <section class="cards section" id="cards"><div class="card"><div class="small">CURRENT SIGNAL</div><div class="signal neutral">LOADING…</div></div><div class="card"><div class="small">ENTRY / STOP LOSS</div><div class="signal">—</div></div><div class="card"><div class="small">TAKE PROFIT 1 / 2</div><div class="signal">—</div></div></section>
 
 <section class="panel section"><div class="section-title">Technical indicator confirmation</div><div class="small">31 indicator families · Trend · Momentum · Volume · Volatility · Price Action · Group-balanced scoring</div><div class="tablewrap"><table><thead><tr><th>Indicator</th><th>Latest value</th><th>Reading</th></tr></thead><tbody id="ind"><tr><td colspan="3">Waiting for data.</td></tr></tbody></table></div></section>
