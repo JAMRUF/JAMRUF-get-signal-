@@ -37,7 +37,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <div><label>CRYPTO PAIR</label><select id="symbol"><option>BTCUSDT</option></select></div>
 <div><label>TIMEFRAME</label><select id="tf" aria-label="Fixed timeframe: 15 minutes" disabled><option value="15m" selected>15m</option></select></div>
 <div><label>AUTO REFRESH</label><select id="interval"><option value="0">Off</option><option value="60000" selected>1 minute</option></select></div>
-<div style="align-self:end"><button id="go">SCAN TOP 200 COINS · BUY + SELL ↗</button></div></section>
+<div style="align-self:end"><button id="go">SCAN TOP 500 COINS · BUY + SELL ↗</button></div></section>
 
 <div class="status"><span class="dot" id="dot"></span><span id="status">Connecting to Binance market data…</span><span id="updated" style="margin-left:auto"></span></div>
 <section class="panel section"><div class="head"><div><div class="section-title" id="chartTitle">LIVE BINANCE SPOT CHART</div><div class="small" id="chartPair">BTCUSDT · 15m</div></div><div class="chart-price" id="livePrice">Waiting for live price…</div></div><div id="liveChart"></div><div class="chart-foot" id="chartStatus">Connecting to WebSocket…</div></section>
@@ -174,14 +174,14 @@ let coinUniverse=[],universeMarket="";
 const excludedBases=new Set(["USDC","FDUSD","TUSD","USDP","DAI","USDE","USDD","BUSD","UST","EUR","GBP","BRL","TRY","AUD","BIDR","IDRT","UAH","NGN","RUB"]);
 async function loadUniverse(){
  const market="spot";
- if(coinUniverse.length===200&&universeMarket===market)return coinUniverse;
+ if(coinUniverse.length===500&&universeMarket===market)return coinUniverse;
  const base=apiBase(),infoPath="/api/v3/exchangeInfo",tickerPath="/api/v3/ticker/24hr";
  const [ir,tr]=await Promise.all([fetch(base+infoPath),fetch(base+tickerPath)]);
  if(!ir.ok||!tr.ok)throw Error("Could not load Binance coin list");
  const info=await ir.json(),tickers=await tr.json(),volumes=new Map(tickers.map(x=>[x.symbol,Number(x.quoteVolume)||0]));
  const symbols=info.symbols.filter(x=>x.status==="TRADING"&&x.quoteAsset==="USDT"&&!excludedBases.has(x.baseAsset)&&!/(UP|DOWN|BULL|BEAR)$/.test(x.baseAsset)&&volumes.has(x.symbol))
- .sort((a,b)=>(volumes.get(b.symbol)||0)-(volumes.get(a.symbol)||0)).slice(0,200).map(x=>x.symbol);
- if(symbols.length<200)throw Error("Binance returned only "+symbols.length+" eligible USDT pairs; cannot complete the 200-coin scan.");
+ .sort((a,b)=>(volumes.get(b.symbol)||0)-(volumes.get(a.symbol)||0)).slice(0,500).map(x=>x.symbol);
+ if(symbols.length<500)throw Error("Binance returned only "+symbols.length+" eligible USDT pairs; cannot complete the 500-coin scan.");
  coinUniverse=symbols;universeMarket=market;
  const previous=$("symbol").value;
  $("symbol").innerHTML=symbols.map(x=>'<option value="'+x+'">'+x+'</option>').join("");
@@ -190,7 +190,7 @@ async function loadUniverse(){
 }
 async function loadSignal(){
  if(!currentUser||!hasSignalAccess||scanInProgress)return;scanInProgress=true;
- const button=$("go");button.disabled=true;button.textContent="SCANNING TOP 200 COINS…";setStatus("Preparing top 200 Binance USDT pairs for BUY + SELL scan…");
+ const button=$("go");button.disabled=true;button.textContent="SCANNING TOP 500 COINS…";setStatus("Preparing top 500 Binance USDT pairs for BUY + SELL scan…");
  try{
   const symbols=await loadUniverse();
   setStatus("Scanning top "+symbols.length+" Binance pairs on "+TIMEFRAME+" candles…");
@@ -243,7 +243,7 @@ async function loadSignal(){
   }
   const rejected=results.filter(x=>x.status==="rejected").length;
   const ranked=results.filter(x=>x.status==="fulfilled").map(x=>x.value).sort((a,b)=>b.score-a.score||b.up-a.up);
-  if(rejected>0){$("cards").innerHTML=`<div class="card"><div class="small">200-PAIR SCAN</div><div class="signal neutral">SCAN INCOMPLETE</div><div class="small">${rejected} pair(s) could not be checked. No signal is published unless all 200 pairs are successfully scanned.</div></div>`;$("ind").innerHTML="<tr><td colspan=\"3\">Scan incomplete; retry after market data is available.</td></tr>";setStatus("Scan incomplete: "+rejected+" of 200 pairs unavailable. No signal published.","bad");return;}
+  if(rejected>0){$("cards").innerHTML=`<div class="card"><div class="small">500-PAIR SCAN</div><div class="signal neutral">SCAN INCOMPLETE</div><div class="small">${rejected} pair(s) could not be checked. No signal is published unless all 500 pairs are successfully scanned.</div></div>`;$("ind").innerHTML="<tr><td colspan=\"3\">Scan incomplete; retry after market data is available.</td></tr>";setStatus("Scan incomplete: "+rejected+" of 500 pairs unavailable. No signal published.","bad");return;}
   const best=ranked.find(x=>x.score>=90&&(x.side==="BUY"||x.side==="SELL")&&x.liquidity&&x.liquidity.score>=60&&x.liquidity.confirmations>=3&&x.liquidity.kind!=="NO CONFIRMATION"&&x.liquidity.side===x.side);
   if(!best){
    $("cards").innerHTML='<div class="card"><div class="small">TOP SIGNAL · 200 PAIRS · '+TIMEFRAME+'</div><div class="signal neutral">NO QUALIFIED BUY / SELL</div><div class="small">No pair passed both the indicator-alignment filter and the independent liquidity confirmation filter. Indicator alignment is not win probability.</div></div>';
@@ -262,7 +262,7 @@ async function loadSignal(){
   if(rejected)$("chartStatus").textContent+=" "+rejected+" pairs unavailable and skipped.";
   
  }catch(e){setStatus(e.message,"bad");$("chartStatus").textContent=e.message}
- finally{scanInProgress=false;button.disabled=false;button.textContent="SCAN TOP 200 COINS · BUY + SELL ↗"}
+ finally{scanInProgress=false;button.disabled=false;button.textContent="SCAN TOP 500 COINS · BUY + SELL ↗"}
 }
 function restartRefresh(){clearInterval(refreshTimer);const ms=Number($("interval").value);if(ms>0)refreshTimer=setInterval(loadSignal,ms)}
 function marketChanged(){ $("market").value="spot";connectSocket();loadSignal()}
