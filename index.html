@@ -246,7 +246,7 @@ async function loadSignal(){
   if(rejected>0){$("cards").innerHTML=`<div class="card"><div class="small">500-PAIR SCAN</div><div class="signal neutral">SCAN INCOMPLETE</div><div class="small">${rejected} pair(s) could not be checked. No signal is published unless all 500 pairs are successfully scanned.</div></div>`;$("ind").innerHTML="<tr><td colspan=\"3\">Scan incomplete; retry after market data is available.</td></tr>";setStatus("Scan incomplete: "+rejected+" of 500 pairs unavailable. No signal published.","bad");return;}
   const best=ranked.find(x=>x.score>=90&&(x.side==="BUY"||x.side==="SELL")&&x.liquidity&&x.liquidity.score>=60&&x.liquidity.confirmations>=3&&x.liquidity.kind!=="NO CONFIRMATION"&&x.liquidity.side===x.side);
   if(!best){
-   $("cards").innerHTML='<div class="card"><div class="small">TOP SIGNAL · 200 PAIRS · '+TIMEFRAME+'</div><div class="signal neutral">NO QUALIFIED BUY / SELL</div><div class="small">No pair passed both the indicator-alignment filter and the independent liquidity confirmation filter. Indicator alignment is not win probability.</div></div>';
+   $("cards").innerHTML='<div class="card"><div class="small">TOP SIGNAL · 500 PAIRS · '+TIMEFRAME+'</div><div class="signal neutral">NO QUALIFIED BUY / SELL</div><div class="small">No pair passed both the indicator-alignment filter and the independent liquidity confirmation filter. Indicator alignment is not win probability.</div></div>';
    $("ind").innerHTML='<tr><td colspan="3">No qualifying BUY or SELL signal.</td></tr>';
    setStatus("Scan complete: no pair passed both indicator and liquidity confirmation filters","bad");
   }else{
