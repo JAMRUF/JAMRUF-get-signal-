@@ -267,7 +267,7 @@ async function loadSignal(){
    }));
    results.push(...batch);
    setStatus("Scanned "+Math.min(n+10,symbols.length)+" / "+symbols.length+" pairs…");
-   if(n+10<symbols.length)await sleep(150);
+   if(n+10<symbols.length)await sleep(500);
   }
   const rejected=results.filter(x=>x.status==="rejected").length;
   const ranked=results.filter(x=>x.status==="fulfilled").map(x=>x.value).sort((a,b)=>b.score-a.score||b.up-a.up);
