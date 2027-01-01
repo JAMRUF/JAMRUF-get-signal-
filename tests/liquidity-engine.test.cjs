@@ -14,15 +14,15 @@ function candles(count, start = 100, step = 0.1) {
   });
 }
 
-test('returns WAIT when fewer than 90 candles are supplied', () => {
-  const result = analyse(candles(89), candles(100));
+test('requires at least 90 closed candles', () => {
+  const result = analyse(candles(90), candles(100));
   assert.equal(result.side, 'WAIT');
   assert.equal(result.kind, 'NO CONFIRMATION');
-  assert.match(result.reason, /Insufficient closed candles/);
+  assert.match(result.reason, /90 closed candles/);
 });
 
-test('returns a bounded technical score and the documented result shape', () => {
-  const result = analyse(candles(110), candles(110, 200, 0.2));
+test('returns a bounded technical score and documented result shape', () => {
+  const result = analyse(candles(111), candles(111, 200, 0.2));
   assert.ok(Number.isFinite(result.score));
   assert.ok(result.score >= 0 && result.score <= 100);
   assert.ok(['BUY', 'SELL', 'WAIT'].includes(result.side));
@@ -32,13 +32,29 @@ test('returns a bounded technical score and the documented result shape', () => 
   assert.equal(Object.hasOwn(result, 'winProbability'), false);
 });
 
-test('ignores the still-forming final candle', () => {
-  const closed = candles(110);
-  const baseline = analyse(closed, candles(110, 200, 0.2));
-  const withLiveCandle = closed.concat([[999999, 1, 999999, 0, 999999, 999999]]);
-  const changedLiveHourly = candles(110, 200, 0.2).concat([[999999, 1, 999999, 0, 999999, 999999]]);
-  const actual = analyse(withLiveCandle, changedLiveHourly);
+test('ignores the still-forming final candle on both timeframes', () => {
+  const closed = candles(111);
+  const hourly = candles(111, 200, 0.2);
+  const baseline = analyse(closed, hourly);
+  const actual = analyse(closed.concat([[999999, 1, 999999, 0, 999999, 999999]]), hourly.concat([[999999, 1, 999999, 0, 999999, 999999]]));
   assert.equal(actual.score, baseline.score);
   assert.equal(actual.side, baseline.side);
   assert.equal(actual.kind, baseline.kind);
+});
+
+test('rejects malformed OHLC candles instead of scoring them', () => {
+  const data = candles(111);
+  data[20] = [20, 100, 90, 110, 101, 500];
+  const result = analyse(data, candles(111, 200, 0.2));
+  assert.equal(result.side, 'WAIT');
+  assert.equal(result.kind, 'NO CONFIRMATION');
+  assert.match(result.reason, /valid closed candles/);
+});
+
+test('does not treat a trend-only setup as a reversal', () => {
+  const result = analyse(candles(111), candles(111, 200, 0.2));
+  if (result.kind === 'REVERSAL LIKELY') {
+    assert.ok(result.checks.some(x => x.name === 'Liquidity sweep' && x.ok));
+    assert.ok(result.checks.some(x => x.name === 'Confirmed swing structure break' && x.ok));
+  }
 });
