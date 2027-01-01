@@ -246,8 +246,9 @@ async function loadSignal(){
   const ranked=results.filter(x=>x.status==="fulfilled").map(x=>x.value).sort((a,b)=>b.score-a.score||b.up-a.up);
   if(rejected>0){$("cards").innerHTML=`<div class="card"><div class="small">200-PAIR SCAN</div><div class="signal neutral">SCAN INCOMPLETE</div><div class="small">${rejected} pair(s) could not be checked. No signal is published unless all 200 pairs are successfully scanned.</div></div>`;$("ind").innerHTML="<tr><td colspan=\"3\">Scan incomplete; retry after market data is available.</td></tr>";setStatus("Scan incomplete: "+rejected+" of 200 pairs unavailable. No signal published.","bad");return;}
   const qualified=ranked.filter(x=>x.score>=90&&(x.side==="BUY"||x.side==="SELL")&&x.liquidity&&x.liquidity.score>=60&&x.liquidity.confirmations>=3&&x.liquidity.kind!=="NO CONFIRMATION"&&x.liquidity.side===x.side);
-  const eligible=qualified.map(x=>({...x,retracement:window.JAMRUF_RETRACEMENT.evaluate(x.symbol,x.side,x.price)})).filter(x=>x.retracement.ready);
+  const eligible=qualified.map(x=>({...x,retracement:window.JAMRUF_RETRACEMENT.evaluate(x.symbol,x.side,x.price,undefined,false)})).filter(x=>x.retracement.ready);
   const best=eligible[0];
+  if(best){const committed=window.JAMRUF_RETRACEMENT.evaluate(best.symbol,best.side,best.price);if(!committed.ready){setStatus("Retracement state could not be committed; no signal published.","bad");return;}best.retracement=committed;}
   if(!best){
    $("cards").innerHTML='<div class="card"><div class="small">TOP SIGNAL · 200 PAIRS · '+TIMEFRAME+'</div><div class="signal neutral">NO QUALIFIED BUY / SELL</div><div class="small">No pair passed both the indicator-alignment and independent liquidity confirmation filters AND reached its 30% retracement entry trigger. Indicator alignment is not win probability.</div></div>';
    $("ind").innerHTML='<tr><td colspan="3">No qualifying BUY or SELL signal.</td></tr>';
