@@ -168,7 +168,7 @@ function pivots(h,l,c){const i=c.length-2,pp=(h[i]+l[i]+c[i])/3;return{pp,r1:2*p
 function fibLevels(h,l,c,p=100){const hi=Math.max(...h.slice(-p)),lo=Math.min(...l.slice(-p)),level=lo+(hi-lo)*.618;return{hi,lo,level}}
 function renderIndicators(rows){$("ind").innerHTML=rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join("")}
 function addHistory(text){historyItems.unshift({text,time:new Date().toLocaleTimeString()});historyItems=historyItems.slice(0,8);$("history").innerHTML=historyItems.map(x=>`<div class="historyrow"><span>${x.text}</span><span>${x.time}</span></div>`).join("")}
-async function getKlines(symbol=$("symbol").value){const tf=TIMEFRAME;const url=apiBase()+klinePath()+"?symbol="+symbol+"&interval="+encodeURIComponent(tf)+"&limit=201";const r=await fetch(url);if(!r.ok)throw Error(symbol+" market data request failed ("+r.status+")");return r.json()}
+async function getKlines(symbol=$("symbol").value,timeframe=TIMEFRAME){const url=apiBase()+klinePath()+"?symbol="+symbol+"&interval="+encodeURIComponent(timeframe)+"&limit=201";const r=await fetch(url);if(!r.ok)throw Error(symbol+" "+timeframe+" market data request failed ("+r.status+")");return r.json()}
 function zigzagDirection(h,l,c,threshold=0.005){if(c.length<2)return 0;let direction=c[1]>=c[0]?1:-1,extreme=direction>0?h[0]:l[0],confirmed=0;for(let i=1;i<c.length;i++){if(direction>0){if(h[i]>extreme)extreme=h[i];if((extreme-l[i])/Math.max(extreme,1e-12)>=threshold){direction=-1;confirmed=-1;extreme=l[i]}}else{if(l[i]<extreme)extreme=l[i];if((h[i]-extreme)/Math.max(extreme,1e-12)>=threshold){direction=1;confirmed=1;extreme=h[i]}}}return confirmed|| (c[c.length-1]>=c[0]?1:-1)}
 let coinUniverse=[],universeMarket="";
 const excludedBases=new Set(["USDC","FDUSD","TUSD","USDP","DAI","USDE","USDD","BUSD","UST","EUR","GBP","BRL","TRY","AUD","BIDR","IDRT","UAH","NGN","RUB"]);
@@ -197,7 +197,7 @@ async function loadSignal(){
   const results=[];
   for(let n=0;n<symbols.length;n+=10){
    const batch=await Promise.allSettled(symbols.slice(n,n+10).map(async symbol=>{
-    const raw=await getKlines(symbol);if(!Array.isArray(raw)||raw.length<201)throw Error("Insufficient "+TIMEFRAME+" candles for 200 closed bars");
+    const [raw,hourlyRaw]=await Promise.all([getKlines(symbol),getKlines(symbol,"1h")]);if(!Array.isArray(raw)||raw.length<201)throw Error("Insufficient "+TIMEFRAME+" candles for 200 closed bars");if(!Array.isArray(hourlyRaw)||hourlyRaw.length<201)throw Error("Insufficient 1h candles for higher-timeframe confirmation");
     const closed=raw.slice(0,-1),o=closed.map(x=>+x[1]),h=closed.map(x=>+x[2]),l=closed.map(x=>+x[3]),c=closed.map(x=>+x[4]),v=closed.map(x=>+x[5]),i=c.length-1,price=c[i];
     const e7=ema(c,7),e25=ema(c,25),e99=ema(c,99),rr=rsi(c),mc=macd(c),aa=atr(h,l,c),bb=bollinger(c),st=stochRsi(rr),dm=dmi(h,l,c),vw=calcVwap(h,l,c,v),volAvg=sma(v,20),cc=cci(h,l,c),ob=obv(c,v),su=supertrend(h,l,c,aa),ic=ichimoku(h,l,c),zz=zigzagDirection(h,l,c);
     const checks=[],add=(name,val,up,down,group)=>checks.push({name,val,up:!!up,down:!!down,group});
@@ -235,7 +235,7 @@ async function loadSignal(){
     addPrice("Previous "+TIMEFRAME+" Candle Pivot",fmt(pv.pp),price>pv.pp,price<pv.pp);
     addPrice("Fibonacci 61.8%",fmt(fib.level),price>fib.level,price<fib.level);
     const groups=["Trend","Momentum","Volume","Volatility","Price Action"],groupScores=groups.map(g=>{const z=checks.filter(x=>x.group===g&&(x.up||x.down));return{group:g,up:z.filter(x=>x.up).length,down:z.filter(x=>x.down).length,total:z.length,buy:z.length?z.filter(x=>x.up).length/z.length:0,sell:z.length?z.filter(x=>x.down).length/z.length:0}}),activeGroups=groupScores.filter(x=>x.total>0),buyScore=activeGroups.length?activeGroups.reduce((s,x)=>s+x.buy,0)/activeGroups.length*100:0,sellScore=activeGroups.length?activeGroups.reduce((s,x)=>s+x.sell,0)/activeGroups.length*100:0,up=groupScores.filter(x=>x.buy>x.sell).length,down=groupScores.filter(x=>x.sell>x.buy).length,total=activeGroups.length,score=Math.round(Math.max(buyScore,sellScore)),side=buyScore>sellScore?"BUY":sellScore>buyScore?"SELL":"WAIT";
-    const liquidity=window.JAMRUF_LIQUIDITY.analyse(raw);
+    const liquidity=window.JAMRUF_LIQUIDITY.analyse(raw,hourlyRaw);
     return {symbol,raw:closed,checks,up,down,total,score,side,price,atr:aa[i]||price*.005,liquidity};
    }));
    results.push(...batch);
