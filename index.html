@@ -30,8 +30,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 </section>
 
 <div id="appContent" class="hidden" hidden aria-hidden="true" inert>
-
-
+<div id="signalAccess" class="hidden" hidden>
 <h1>Trading signals at a glance.</h1><p class="sub">Binance Spot only · Live market data · 15-minute timeframe only</p>
 <section class="panel controls">
 <input id="market" type="hidden" value="spot"><div><label>MARKET</label><div class="badge">BINANCE SPOT ONLY</div></div>
@@ -47,6 +46,7 @@ select,input,button{width:100%;min-height:43px;border-radius:10px;padding:10px;b
 <section class="panel section"><div class="section-title">Technical indicator confirmation</div><div class="small">31 indicator families · Trend · Momentum · Volume · Volatility · Price Action · Group-balanced scoring</div><div class="tablewrap"><table><thead><tr><th>Indicator</th><th>Latest value</th><th>Reading</th></tr></thead><tbody id="ind"><tr><td colspan="3">Waiting for data.</td></tr></tbody></table></div></section>
 <section class="panel section"><div class="section-title">Recent signal checks (this browser session)</div><div id="history" class="small">Checks will appear after market data loads.</div></section>
 
+</div>
 <section class="panel section" id="subscriptionPanel"><div class="section-title">Subscription &amp; payment</div><div class="two"><div><span class="badge">7-DAY FREE TRIAL</span><h2>USD 10 / month</h2><p class="small">After the 7-day trial, an active subscription is required for subscriber-only features.</p><p><b>Payment network:</b> USDT · BEP20 (BNB Smart Chain)</p><p class="small">Submit your BEP20 transaction hash. An administrator will verify the transfer before activating your subscription.</p></div><div><label>PAYMENT TRANSACTION HASH</label><input id="txHash" autocomplete="off" placeholder="0x + 64 hexadecimal characters"><button id="paymentSubmit" class="greenbtn" style="margin-top:10px">SUBMIT PAYMENT FOR REVIEW</button><p id="paymentMessage" class="small" role="status">Payment is reviewed manually. Email confirmation is optional and may not be available.</p></div></div></section>
 <section class="panel section hidden" id="adminPaymentPanel" hidden><div class="section-title">Admin · Payment approvals</div><div class="head"><p class="small">Review each transfer before approving. Approval activates 30 days of access. Email delivery is attempted only when its provider is configured.</p><button id="refreshPayments" type="button" class="mutebtn" style="width:auto">REFRESH</button></div><div id="adminPaymentMessage" class="small" role="status"></div><div id="pendingPayments" class="small">Loading payment submissions…</div></section>
 
@@ -120,7 +120,7 @@ $("languageSelect").addEventListener("change",e=>{localStorage.setItem("jamruf-l
 const languageObserver=new MutationObserver(()=>applyLanguage($("languageSelect").value||"en"));
 languageObserver.observe(document.body,{childList:true,subtree:true,characterData:true});
 applyLanguage(savedLanguage);
-let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[],scanInProgress=false,currentUser=null,appStarted=false,subscriptionCheckSeq=0,lastSubscriptionNotice="",subscriptionExpiryTimer=null,adminPaymentCheckSeq=0;
+let chart=null,candleSeries=null,ws=null,reconnectTimer=null,refreshTimer=null,historyItems=[],scanInProgress=false,currentUser=null,appStarted=false,hasSignalAccess=false,subscriptionCheckSeq=0,lastSubscriptionNotice="",subscriptionExpiryTimer=null,adminPaymentCheckSeq=0;
 const fmt=(n,d=8)=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))?Number(n).toLocaleString(undefined,{maximumFractionDigits:d}):"—";
 const apiBase=()=>"https://api.binance.com";
 const socketBase=()=>"wss://stream.binance.com:9443/ws/";
@@ -188,7 +188,7 @@ async function loadUniverse(){
  return coinUniverse;
 }
 async function loadSignal(){
- if(!currentUser||scanInProgress)return;scanInProgress=true;
+ if(!currentUser||!hasSignalAccess||scanInProgress)return;scanInProgress=true;
  const button=$("go");button.disabled=true;button.textContent="SCANNING TOP 200 COINS…";setStatus("Preparing top 200 Binance USDT pairs for BUY + SELL scan…");
  try{
   const symbols=await loadUniverse();
@@ -310,9 +310,30 @@ async function loadSignal(){
 function restartRefresh(){clearInterval(refreshTimer);const ms=Number($("interval").value);if(ms>0)refreshTimer=setInterval(loadSignal,ms)}
 function marketChanged(){ $("market").value="spot";connectSocket();loadSignal()}
 function authMode(signup){$("signupForm").classList.toggle("hidden",!signup);$("loginForm").classList.toggle("hidden",signup);$("showSignup").classList.toggle("active",signup);$("showSignup").classList.toggle("mutebtn",!signup);$("showLogin").classList.toggle("active",!signup);$("showLogin").classList.toggle("mutebtn",signup)}
+function setSignalAccess(allowed,message=""){
+ hasSignalAccess=!!allowed;
+ const area=$("signalAccess");
+ area.hidden=!hasSignalAccess;
+ area.classList.toggle("hidden",!hasSignalAccess);
+ if(message)$("paymentMessage").textContent=message;
+ if(hasSignalAccess)startMarketApp();
+ else{
+  clearInterval(refreshTimer);refreshTimer=null;
+  clearTimeout(reconnectTimer);reconnectTimer=null;
+  if(ws){ws.onclose=null;ws.close();ws=null}
+  appStarted=false;
+ }
+}
+function startMarketApp(){
+ if(!currentUser||!hasSignalAccess||appStarted)return;
+ appStarted=true;
+ if(!chart)initChart();
+ connectSocket();loadSignal();restartRefresh();
+}
 function updateAuthUI(user=null){
  currentUser=user||null;
  const logged=!!currentUser;
+ setSignalAccess(false);
  const authPanel=$("authPanel");
  authPanel.hidden=logged;
  authPanel.classList.toggle("hidden",logged);
@@ -324,39 +345,56 @@ function updateAuthUI(user=null){
  $("logoutBtn").classList.toggle("hidden",!logged);
  $("authMessage").textContent=logged?"Logged in as "+(currentUser.email||"member")+". Welcome to JAMRUF GET SIGNAL.":"Please log in or create an account to access trading signals.";
  if(logged){refreshSubscriptionUI(currentUser);refreshAdminPaymentPanel(currentUser)}else{subscriptionCheckSeq++;adminPaymentCheckSeq++;lastSubscriptionNotice="";clearTimeout(subscriptionExpiryTimer);subscriptionExpiryTimer=null;$("subscriptionPanel").classList.remove("hidden");$("subscriptionPanel").hidden=false;$("adminPaymentPanel").classList.add("hidden");$("adminPaymentPanel").hidden=true;}
- if(logged&&!appStarted){appStarted=true;initChart();connectSocket();loadSignal();restartRefresh()}
- if(!logged){appStarted=false;clearInterval(refreshTimer);clearTimeout(reconnectTimer);if(ws){ws.onclose=null;ws.close();ws=null}}
 }
 async function refreshSubscriptionUI(user){
  const checkId=++subscriptionCheckSeq;
  clearTimeout(subscriptionExpiryTimer);subscriptionExpiryTimer=null;
  const panel=$("subscriptionPanel");
  panel.hidden=false;panel.classList.remove("hidden");
+ setSignalAccess(false,"Checking your JAMRUF subscription access…");
  try{
+  const {data:profile,error:profileError}=await supabaseClient.from("profiles").select("role").eq("id",user.id).maybeSingle();
+  if(profileError)throw profileError;
+  if(checkId!==subscriptionCheckSeq||!currentUser||currentUser.id!==user.id)return;
+  if(profile?.role==="admin"){
+   panel.hidden=true;panel.classList.add("hidden");lastSubscriptionNotice="";
+   setSignalAccess(true,"Administrator access enabled.");
+   return;
+  }
   const {data,error}=await supabaseClient.from("subscriptions").select("status,trial_ends_at,expires_at,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
   if(checkId!==subscriptionCheckSeq||!currentUser||currentUser.id!==user.id)return;
   if(error)throw error;
-  if(!data)return;
+  if(!data){
+   setSignalAccess(false,"No trial or active subscription was found. Please contact JAMRUF support.");
+   return;
+  }
   const now=Date.now();
-  const expiry=data.expires_at?new Date(data.expires_at).getTime():null;
-  const trialEnd=data.trial_ends_at?new Date(data.trial_ends_at).getTime():null;
+  const expiry=data.expires_at?new Date(data.expires_at).getTime():NaN;
+  const trialEnd=data.trial_ends_at?new Date(data.trial_ends_at).getTime():NaN;
   const paidActive=data.status==="active"&&Number.isFinite(expiry)&&expiry>now;
+  const trialActive=data.status==="trial"&&Number.isFinite(trialEnd)&&trialEnd>now;
   if(paidActive){
    panel.hidden=true;panel.classList.add("hidden");lastSubscriptionNotice="";
+   setSignalAccess(true);
    subscriptionExpiryTimer=setTimeout(()=>refreshSubscriptionUI(user),Math.min(Math.max(0,expiry-Date.now()),2147480000));
    return;
   }
-  const paidExpired=data.status==="expired"||(data.status==="active"&&Number.isFinite(expiry)&&expiry<=now);
-  const trialExpired=data.status==="trial"&&Number.isFinite(trialEnd)&&trialEnd<=now;
-  if(paidExpired||trialExpired){
-   const noticeKey=(paidExpired?"paid":"trial")+":"+(data.expires_at||data.trial_ends_at||"");
-   if(lastSubscriptionNotice!==noticeKey){
-    lastSubscriptionNotice=noticeKey;
-    alert(paidExpired?"Your JAMRUF monthly subscription has expired. Please renew your USD 10 subscription to continue.":"Your 7-day free trial has expired. Please subscribe for USD 10 per month to continue.");
-   }
+  if(trialActive){
+   setSignalAccess(true,"Your 7-day free trial is active until "+new Date(trialEnd).toLocaleString()+".");
+   subscriptionExpiryTimer=setTimeout(()=>refreshSubscriptionUI(user),Math.min(Math.max(0,trialEnd-Date.now()),2147480000));
+   return;
+  }
+  const paidExpired=data.status==="expired"||(data.status==="active"&&(!Number.isFinite(expiry)||expiry<=now));
+  const trialExpired=data.status==="trial"&&(!Number.isFinite(trialEnd)||trialEnd<=now);
+  setSignalAccess(false,paidExpired?"Your JAMRUF monthly subscription has expired. Renew for USD 10/month to restore signal access.":trialExpired?"Your 7-day free trial has expired. Subscribe for USD 10/month to restore signal access.":"Your subscription is not active. Please contact JAMRUF support.");
+  const noticeKey=(paidExpired?"paid":"trial")+":"+(data.expires_at||data.trial_ends_at||data.status);
+  if((paidExpired||trialExpired)&&lastSubscriptionNotice!==noticeKey){
+   lastSubscriptionNotice=noticeKey;
+   alert(paidExpired?"Your JAMRUF monthly subscription has expired. Please renew your USD 10 subscription to continue.":"Your 7-day free trial has expired. Please subscribe for USD 10 per month to continue.");
   }
  }catch(err){
   console.error("Subscription status check failed:",err);
+  setSignalAccess(false,"Could not verify subscription access. Please refresh or contact JAMRUF support.");
  }
 }
 
