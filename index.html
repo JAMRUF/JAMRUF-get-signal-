@@ -248,7 +248,7 @@ async function loadSignal(){
   if(!best){
    $("cards").innerHTML='<div class="card"><div class="small">TOP SIGNAL · 200 PAIRS · '+TIMEFRAME+'</div><div class="signal neutral">NO QUALIFIED BUY / SELL</div><div class="small">No pair passed both the indicator-alignment filter and the independent liquidity confirmation filter. Indicator alignment is not win probability.</div></div>';
    $("ind").innerHTML='<tr><td colspan="3">No qualifying BUY or SELL signal.</td></tr>';
-   setStatus("Scan complete: no BUY or SELL signal reached 90% directional agreement","bad");
+   setStatus("Scan complete: no pair passed both indicator and liquidity confirmation filters","bad");
   }else{
    $("symbol").value=best.symbol;connectSocket();
    if(candleSeries)candleSeries.setData(best.raw.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));
@@ -301,8 +301,8 @@ async function loadSignal(){
    }
    $("cards").innerHTML=`<div class="card"><div class="small">TOP ${best.side} · ${best.liquidity.kind} · ${best.symbol}</div><div class="signal ${isBuy?"buy":"sell"}">${best.side}</div><div class="small">Indicator alignment: ${best.score}/100 · Liquidity confirmation: ${best.liquidity.score}/100 · ${best.liquidity.confirmations}/5 checks</div><div class="small">Technical confirmation score is NOT win probability. Signals require independent liquidity and structure checks.</div><div class="small">${best.liquidity.checks.map(x=>x.name+": "+(x.ok?"Confirmed":"Not confirmed")).join(" · ")}</div></div><div class="card"><div class="small">MANUAL ENTRY REFERENCE</div><div class="signal">${fmt(entry)}</div><div class="small">Stop loss: ${fmt(sl)}</div><div class="small">ATR(14): ${fmt(best.atr)} · Risk distance: 1.5 × ATR</div></div><div class="card"><div class="small">CUSTOMER-SELECTABLE TARGETS</div><div class="metrics"><div class="metric">TP1 · 1R<b>${fmt(tp1)}</b></div><div class="metric">TP2 · 2R<b>${fmt(tp2)}</b></div><div class="metric">TP3 · 3R<b>${fmt(tp3)}</b></div><div class="metric">Risk / Reward<b>1:1 · 1:2 · 1:3</b></div></div><div class="small">Choose a target and place or manage the trade manually on Binance. No order is sent by this website.</div></div>`;
    renderIndicators(best.checks.map(x=>[x.name,x.val,x.up?"Bullish":x.down?"Bearish":"Neutral"]));
-   addHistory(best.symbol+" "+TIMEFRAME+" "+best.side+" · "+best.score+"% "+(isBuy?"bullish":"bearish")+" alignment");
-   setStatus("Top "+best.side+" signal: "+best.symbol+" · "+best.score+"% agreement","ok");
+   addHistory(best.symbol+" "+TIMEFRAME+" "+best.side+" · indicator "+best.score+"/100 · liquidity "+best.liquidity.score+"/100");
+   setStatus("Top "+best.side+" setup: "+best.symbol+" · indicator "+best.score+"/100 · liquidity "+best.liquidity.score+"/100","ok");
   }
   if(rejected)$("chartStatus").textContent+=" "+rejected+" pairs unavailable and skipped.";
   
